@@ -508,7 +508,7 @@ namespace StockDory
                         .         Depth =          Depth,
                         .SelectiveDepth = SelectiveDepth,
 
-                        .Evaluation = WDLCalculator::S(Board, Evaluation),
+                        .Evaluation =                         Evaluation ,
                         .WDL        = WDL             (Board, Evaluation),
 
                         .Nodes = TotalNodes(),
@@ -550,7 +550,7 @@ namespace StockDory
         // ReSharper disable once CppMemberFunctionMayBeStatic
         bool Stopped() const { return SearchStopped.Load(MemoryOrder::relaxed); }
 
-        Score GetEvaluation() const { return WDLCalculator::S(Board, Evaluation); }
+        Score GetEvaluation() const { return Evaluation; }
 
         WDL GetWDL() const { return WDL(Board, Evaluation); }
 
