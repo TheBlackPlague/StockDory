@@ -30,6 +30,12 @@ namespace StockDory
 
         constexpr static int32_t PromotionMultiplier = 100000;
 
+        constexpr static int32_t LosingCaptureBase = -1000000;
+
+        static_assert(LosingCaptureBase + MvvLva[Queen][Pawn] + HistoryLimit < -3 * HistoryLimit);
+
+        static_assert(LosingCaptureBase - HistoryLimit > -MaximumScore);
+
         constexpr static Array<uint8_t, 5> PromotionFactor = {
             0, //   Pawn
             3, // Knight
@@ -80,9 +86,9 @@ namespace StockDory
             // - Good Quiet Moves
             //   - Killer Moves
             //   - Good History Moves
-            // - Bad Captures (SEE < 0)
             // - Bad Quiet Moves
             //   - Bad History Moves
+            // - Bad Captures (SEE < 0)
 
             if (move == TTMove) return MaximumScore;
 
@@ -93,6 +99,8 @@ namespace StockDory
             if (CaptureOnly || move.Capture()) {
                 const bool goodCapture = SEE::Accurate(Board, move, 0);
                 const auto targetPiece = move.EnPassant() ? Pawn : Board[move.To()].Type();
+
+                if (!goodCapture) score += LosingCaptureBase;
 
                 score += MvvLva[targetPiece][Type] * (goodCapture ? 20 : 1);
                 score += CaptureHistory[Us][Type][move.To()][targetPiece];
