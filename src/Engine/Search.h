@@ -1118,24 +1118,39 @@ namespace StockDory
                 // Avoid pruning in PV (includes root), when under check, or when our best evaluation so far is losing
                 // as we may return a mated score without verifying otherwise
                 if (!PV && !checked && !IsLoss(bestEvaluation)) {
-                    // Forward Futility Pruning (FFP):
-                    //
-                    // FFP is a technique which tries to reasonably estimate whether it's futile to continue searching
-                    // through the subtrees of a branch. It uses the static evaluation, with the addition of a margin
-                    // that depends on how far the search is from the leaf, and checks if the branch is recoverable; if
-                    // it is not, then the branch is pruned, saving search time for elsewhere
-                    if (!IsLoss(staticEvaluation) && quiet && staticEvaluation + depth * FFPDepthFactor <= alpha)
-                        break;
+                    if (quiet) {
+                        // Forward Futility Pruning (FFP):
+                        //
+                        // FFP is a technique which tries to estimate whether it's futile to waste more search effort
+                        // to recover a lost branch. It relies on the accuracy of the static evaluation and tries to
+                        // estimate if a branch is recoverable by the time we reach the leaf nodes. If it isn't, then it
+                        // is clear that a tactical move is necessary for recovery and that we can skip the quiet moves
+                        if (!IsLoss(staticEvaluation) && staticEvaluation + depth * FFPDepthFactor <= alpha) {
+                            moves.SkipQuiets();
+                            continue;
+                        }
 
-                    // Late Move Pruning (LMP):
-                    //
-                    // LMP is a technique which heavily relies on the accuracy of the move policy: it leverages that
-                    // with an accurate and stable move policy, in the vast majority of branches, all the good moves
-                    // would have already been searched earlier and that all the moves that are searched later are
-                    // likely not good moves and we can avoid searching them entirely. This is less reliable further
-                    // from the leaves of the tree and hence applied at low depths
-                    if (majorMaterial && depth <= LMPMaximumDepth && seenQuiets > LMPLastQuietBase + depth * depth)
-                        break;
+                        // Late Move Pruning (LMP):
+                        //
+                        // LMP is a technique which heavily relies on the accuracy of the move policy: it leverages that
+                        // with an accurate and stable move policy, in the vast majority of branches, all the good quiet
+                        // moves would have already been searched earlier and that all the quiet moves that remain and
+                        // are to be searched later are likely not good moves, making it reasonable to skip them. This
+                        // is less reliable the further we are from the leaves of the search tree and hence only applied
+                        // at low depths (close to the leaves)
+                        if (majorMaterial && depth <= LMPMaximumDepth &&
+                            seenQuiets > LMPLastQuietBase + depth * depth) {
+                            moves.SkipQuiets();
+                            continue;
+                        }
+                    } else if (capture) {
+                        // Static Exchange Evaluation (SEE) Pruning:
+                        //
+                        // SEE is essentially an evaluation that determines whether the exchange of pieces that will be
+                        // prompted by a move is materially detrimental to us beyond a given margin. If it is, then that
+                        // branch is likely not a good one, and we can avoid searching it entirely
+                        if (!SEE::Accurate(Board, move, -SEECaptureMargin * depth)) continue;
+                    }
                 }
 
                 const PieceType movingPiece = Board[move.From()].Type();
@@ -1454,9 +1469,9 @@ namespace StockDory
             for (const Move move : moves) {
                 // Static Exchange Evaluation (SEE) Pruning:
                 //
-                // SEE is essentially an evaluation that determines if an exchange of pieces is materially favorable for
-                // us or not, and if it is not, then that tactical sequence is not worth searching further, and we can
-                // prune that branch entirely
+                // SEE is essentially an evaluation that determines whether the exchange of pieces that will be prompted
+                // by a move is materially detrimental to us beyond a given margin. If it is, then that branch is likely
+                // not a good one, and we can avoid searching it entirely
                 if (!SEE::Accurate(Board, move, 0)) continue;
 
                 const PreviousState state = DoMove<false>(move, ply);

@@ -35,7 +35,8 @@ namespace StockDory
 
         Array<Entry, MaxMove> Internal;
 
-        uint8_t Size = 0;
+        uint8_t Size  = 0;
+        uint8_t Index = 0;
 
         public:
         struct IndexedMove
@@ -54,16 +55,14 @@ namespace StockDory
 
             MoveList& List;
 
-            uint8_t Index = 0;
-
             public:
             explicit Iterator(MoveList& list) : List(list) {}
 
-            bool operator !=(const std::default_sentinel_t) const { return Index < List.Size; }
+            bool operator !=(const std::default_sentinel_t) const { return List.Index < List.Size; }
 
-            IndexedMove operator *() const { return { .Index = Index, .Move = List.Next(Index) }; }
+            IndexedMove operator *() const { return { .Index = List.Index, .Move = List.Next(List.Index) }; }
 
-            Iterator& operator ++() { Index++; return *this; }
+            Iterator& operator ++() { List.Index++; return *this; }
 
         };
 
@@ -95,6 +94,15 @@ namespace StockDory
         }
 
         uint8_t Count() const { return Size; }
+
+        void SkipQuiets() requires (Ordering == Ordered)
+        {
+            uint8_t size = Index + 1;
+
+            for (uint8_t i = Index + 1; i < Size; i++) if (!Internal[i].Move.Quiet()) Internal[size++] = Internal[i];
+
+            Size = size;
+        }
 
         Move operator [](const uint8_t index) const requires (Ordering == Unordered) { return Internal[index]; }
 
