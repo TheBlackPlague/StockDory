@@ -26,6 +26,12 @@
 namespace StockDory
 {
 
+    #if defined(_MSC_VER)
+    #define NO_UNIQUE_ADDRESS [[msvc::no_unique_address]]
+    #else
+    #define NO_UNIQUE_ADDRESS [[no_unique_address]]
+    #endif
+
     template<typename T, typename... Args>
     T& ReplaceInline(T& object, Args&&... args)
     {
@@ -459,8 +465,8 @@ namespace StockDory
         PromotionMoves = 0b010,
             QuietMoves = 0b100,
 
-        NoisyMoves = CaptureMoves | PromotionMoves,
-          AllMoves =   NoisyMoves |     QuietMoves
+        TacticalMoves =  CaptureMoves | PromotionMoves,
+             AllMoves = TacticalMoves |     QuietMoves
 
     };
 

@@ -38,6 +38,15 @@ namespace StockDory
             4  //  Queen
         };
 
+        public:
+        constexpr static int32_t GoodTacticalThreshold = 5 * HistoryLimit;
+
+        static_assert(
+            HistoryLimit + HistoryLimit / 2 + 3 * HistoryLimit < GoodTacticalThreshold,
+            "Good tactical moves must score above every quiet move"
+        );
+
+        private:
         const Board& Board;
 
         const Move KillerOne;
@@ -50,8 +59,6 @@ namespace StockDory
 
         const CaptureHTable& CaptureHistory;
 
-        const Move TTMove;
-
         public:
         Policy(
             const StockDory::Board& board,
@@ -60,10 +67,9 @@ namespace StockDory
             const HTable&  history,
             const HTable&  counter,
             const HTable& followup,
-            const CaptureHTable& captureHistory,
-            const Move tt
+            const CaptureHTable& captureHistory
         ) : Board(board), KillerOne(killerOne), KillerTwo(killerTwo), History(history), Counter(counter),
-            Followup(followup), CaptureHistory(captureHistory), TTMove(tt) {}
+            Followup(followup), CaptureHistory(captureHistory) {}
 
         template<PieceType Type, PieceType Promotion = NAPT>
         int32_t Score(const Move move) const
@@ -74,7 +80,6 @@ namespace StockDory
             // terms, the score isn't as categorical and there are overlaps between the categories (e.g. a good capture
             // can appear before a promotion):
             //
-            // - Transposition Table Move
             // - Promotions
             // - Good Captures (SEE >= 0)
             // - Good Quiet Moves
@@ -83,8 +88,6 @@ namespace StockDory
             // - Bad Captures (SEE < 0)
             // - Bad Quiet Moves
             //   - Bad History Moves
-
-            if (move == TTMove) return MaximumScore;
 
             int32_t score = 0;
 

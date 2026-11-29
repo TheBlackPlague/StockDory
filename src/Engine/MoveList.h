@@ -10,6 +10,7 @@
 #include <iterator>
 #include <type_traits>
 #include <utility>
+#include <variant>
 
 #include "MoveGenerator.h"
 #include "Policy.h"
@@ -23,6 +24,17 @@ namespace StockDory
 
         using OrderingPolicy = Policy<Us, Set == CaptureMoves>;
 
+        constexpr static bool Staged = Ordering == Ordered && Set == AllMoves;
+
+        enum Stage : uint8_t
+        {
+
+            TT,
+            GoodTactical,
+            Remaining
+
+        };
+
         struct OrderedMove
         {
 
@@ -33,9 +45,28 @@ namespace StockDory
 
         using Entry = std::conditional_t<Ordering == Ordered, OrderedMove, Move>;
 
+        struct StagedState
+        {
+
+            const Board&    Board ;
+            OrderingPolicy  Policy;
+            GenerationMasks Masks ;
+
+            Move TTMove;
+
+            Stage   Stage    = TT;
+            uint8_t Cursor   =  0;
+            uint8_t Tactical =  0;
+
+        };
+
         Array<Entry, MaxMove> Internal;
 
-        uint8_t Size = 0;
+        uint8_t Size   = 0;
+        uint8_t Handed = 0;
+
+        NO_UNIQUE_ADDRESS
+        std::conditional_t<Staged, StagedState, std::monostate> State;
 
         public:
         struct IndexedMove
@@ -54,22 +85,44 @@ namespace StockDory
 
             MoveList& List;
 
-            uint8_t Index = 0;
+            Move Current;
 
             public:
-            explicit Iterator(MoveList& list) : List(list) {}
+            explicit Iterator(MoveList& list) : List(list), Current(list.Fetch()) {}
 
-            bool operator !=(const std::default_sentinel_t) const { return Index < List.Size; }
+            bool operator !=(const std::default_sentinel_t) const { return static_cast<bool>(Current); }
 
-            IndexedMove operator *() const { return { .Index = Index, .Move = List.Next(Index) }; }
+            IndexedMove operator *() const
+            {
+                return { .Index = static_cast<uint8_t>(List.Handed - 1), .Move = Current };
+            }
 
-            Iterator& operator ++() { Index++; return *this; }
+            Iterator& operator ++() { Current = List.Fetch(); return *this; }
 
         };
 
         explicit MoveList(const Board& board) requires (Ordering == Unordered)
         {
-            Emitter emitter (*this);
+            Emitter<> emitter (*this);
+
+            Generate<Us, Set>(board, emitter);
+        }
+
+        explicit MoveList(
+            const Board&                  board,
+            const uint8_t                   ply,
+            const KTable&                killer,
+            const HTable&               history,
+            const HTable&               counter,
+            const HTable&              followup,
+            const CaptureHTable& captureHistory
+        ) requires (Ordering == Ordered && !Staged)
+        {
+            const OrderingPolicy policy (
+                board, killer[0][ply], killer[1][ply], history, counter, followup, captureHistory
+            );
+
+            Emitter<> emitter (*this, policy);
 
             Generate<Us, Set>(board, emitter);
         }
@@ -83,18 +136,15 @@ namespace StockDory
             const HTable&              followup,
             const CaptureHTable& captureHistory,
             const Move                   ttMove = {}
-        ) requires (Ordering == Ordered)
-        {
-            const OrderingPolicy policy (
-                board, killer[0][ply], killer[1][ply], history, counter, followup, captureHistory, ttMove
-            );
+        ) requires (Staged)
+        : State {
+            .Board  = board,
+            .Policy = OrderingPolicy(board, killer[0][ply], killer[1][ply], history, counter, followup, captureHistory),
+            .Masks  = board.Masks<Us>(),
+            .TTMove = ttMove
+        } {}
 
-            Emitter emitter (*this, policy);
-
-            Generate<Us, Set>(board, emitter);
-        }
-
-        uint8_t Count() const { return Size; }
+        uint8_t Count() const { if constexpr (Staged) return Handed; else return Size; }
 
         Move operator [](const uint8_t index) const requires (Ordering == Unordered) { return Internal[index]; }
 
@@ -107,18 +157,78 @@ namespace StockDory
         std::default_sentinel_t end() const requires (Ordering == Ordered) { return {}; }
 
         private:
-        Move Next(const uint8_t sorted) requires (Ordering == Ordered)
+        Move Fetch() requires (Ordering == Ordered)
+        {
+            const Move move = Select();
+
+            Handed += static_cast<bool>(move);
+
+            return move;
+        }
+
+        Move Select() requires (Ordering == Ordered)
+        {
+            if constexpr (!Staged) return Handed < Size ? Next(Handed, Size).Move : Move {};
+            else {
+                StagedState& state = State;
+
+                switch (state.Stage) {
+                    case TT:
+                        if (!Handed && state.TTMove && Legal(state.TTMove)) return state.TTMove;
+
+                        GenerateStage<TacticalMoves>();
+
+                        state.Tactical = Size;
+                        state.Stage    = GoodTactical;
+                        [[fallthrough]];
+                    case GoodTactical:
+                        if (state.Cursor < state.Tactical &&
+                            Next(state.Cursor, state.Tactical).Score >= OrderingPolicy::GoodTacticalThreshold)
+                            return Internal[state.Cursor++].Move;
+
+                        GenerateStage<QuietMoves>();
+
+                        state.Stage = Remaining;
+                        [[fallthrough]];
+                    case Remaining:
+                        return state.Cursor < Size ? Next(state.Cursor++, Size).Move : Move {};
+
+                    default: std::unreachable();
+                }
+            }
+        }
+
+        [[clang::always_inline]]
+        OrderedMove& Next(const uint8_t sorted, const uint8_t end) requires (Ordering == Ordered)
         {
             int32_t best = Internal[sorted].Score << 8 | (MaxMove - sorted);
-            for (uint8_t i = sorted + 1; i < Size; i++) best = std::max(best, Internal[i].Score << 8 | (MaxMove - i));
+            for (uint8_t i = sorted + 1; i < end; i++) best = std::max(best, Internal[i].Score << 8 | (MaxMove - i));
 
             const uint8_t index = MaxMove - (best & 0xFF);
 
             std::swap(Internal[index], Internal[sorted]);
 
-            return Internal[sorted].Move;
+            return Internal[sorted];
         }
 
+        template<MoveSet Subset>
+        void GenerateStage() requires (Staged)
+        {
+            Emitter<> emitter (*this, State.Policy);
+
+            GenerateFrom<Us, Subset>(State.Board, State.Masks, BBFilled, emitter);
+        }
+
+        bool Legal(const Move move) requires (Staged)
+        {
+            Emitter<true> probe (*this);
+
+            GenerateFrom<Us, AllMoves>(State.Board, State.Masks, FromSquare(move.From()), probe);
+
+            return probe.Found;
+        }
+
+        template<bool Probe = false>
         class Emitter
         {
 
@@ -129,13 +239,15 @@ namespace StockDory
             const OrderingPolicy* Policy = nullptr;
 
             public:
-            explicit Emitter(MoveList& list) requires (Ordering == Unordered)
-            : List(list), Cursor(list.Internal.data()) {}
+            bool Found = false;
 
-            Emitter(MoveList& list, const OrderingPolicy& policy)
-            : List(list), Cursor(list.Internal.data()), Policy(&policy) {}
+            explicit Emitter(MoveList& list) requires (Ordering == Unordered || Probe)
+            : List(list), Cursor(list.Internal.data() + list.Size) {}
 
-            ~Emitter() { List.Size = static_cast<uint8_t>(Cursor - List.Internal.data()); }
+            Emitter(MoveList& list, const OrderingPolicy& policy) requires (!Probe)
+            : List(list), Cursor(list.Internal.data() + list.Size), Policy(&policy) {}
+
+            ~Emitter() { if constexpr (!Probe) List.Size = static_cast<uint8_t>(Cursor - List.Internal.data()); }
 
             [[clang::always_inline]]
             void PawnMoves(const PawnTargets& targets)
@@ -197,8 +309,13 @@ namespace StockDory
             {
                 const Move move (from, to, flag);
 
-                if constexpr (Ordering == Ordered) *Cursor++ = { Policy->template Score<Type, Promotion>(move), move };
-                else                               *Cursor++ = move;
+                if constexpr (Probe) Found |= move == List.State.TTMove;
+                else if constexpr (Ordering == Ordered) {
+                    if constexpr (Staged) if (move == List.State.TTMove) return;
+
+                    *Cursor++ = { Policy->template Score<Type, Promotion>(move), move };
+                }
+                else *Cursor++ = move;
             }
 
             [[clang::always_inline]]
