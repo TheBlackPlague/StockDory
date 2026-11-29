@@ -237,13 +237,7 @@ namespace StockDory
 
         void LoadForEvaluation(const size_t threadId = 0) const
         {
-            Evaluation::Reset(
-                [this](const uint8_t piece, const uint8_t color) -> BitBoard
-                {
-                    return PieceBoard(static_cast<::Piece>(piece), static_cast<::Color>(color));
-                },
-                threadId
-            );
+            Evaluation::Reset(*this, threadId);
         }
 
         [[nodiscard]]
@@ -622,7 +616,7 @@ namespace StockDory
 
             if constexpr (Engine && (T & ZOBRIST)) Hash = Zobrist::HashColorFlip<T>(Hash);
 
-            MantaRay::Delta delta;
+            AccumulatorDelta delta;
 
             if (move.Capture()) {
                 const Square captured      = move.EnPassant() ? static_cast<Square>(to ^ 8) : to;
@@ -649,7 +643,7 @@ namespace StockDory
                 HashPiece<T>   (piece, color, from    );
                 HashPiece<T>   (piece, color,       to);
 
-                if (T & NNUE) delta.Move(piece, color, from, to);
+                if (T & NNUE) delta.Transition(piece, color, from, to);
 
                 if (move.Castling()) {
                     state.CastlingFrom = static_cast<Square>((from & 56) + (to > from ? 7 : 0));
@@ -659,7 +653,7 @@ namespace StockDory
                     HashPiece<T>   (Rook, color, state.CastlingFrom                  );
                     HashPiece<T>   (Rook, color,                     state.CastlingTo);
 
-                    if (T & NNUE) delta.Move(Rook, color, state.CastlingFrom, state.CastlingTo);
+                    if (T & NNUE) delta.Transition(Rook, color, state.CastlingFrom, state.CastlingTo);
                 } else if (move.DoublePush()) {
                     const auto ep = static_cast<Square>(to ^ 8);
 
@@ -672,7 +666,7 @@ namespace StockDory
 
             UpdateNACBB();
 
-            if (T & NNUE) Evaluation::Push(delta, threadId);
+            if (T & NNUE) Evaluation::Push(delta, *this, threadId);
 
             return state;
         }

@@ -704,7 +704,7 @@ namespace StockDory
             // We should stop searching if we have reached the maximum depth as otherwise we may start accessing
             // memory we haven't allocated
             if (ply >= MaxDepth) [[unlikely]]
-                return checked ? Draw : CorrectEvaluation<Color>(ScaleEvaluation<Color>(), ply);
+                return checked ? Draw : CorrectEvaluation<Color>(ScaleEvaluation(), ply);
 
             const ZobristHash hash = Board.Zobrist();
 
@@ -873,7 +873,7 @@ namespace StockDory
             //   is far more optimistic or pessimistic (it may end up being a mate score)
             if (ttEntry.ScaledEvaluation != None) scaledEvaluation = ttEntry.ScaledEvaluation;
             else {
-                scaledEvaluation = ScaleEvaluation<Color>();
+                scaledEvaluation = ScaleEvaluation();
 
                 if (!ttHit) TT[hash] = { .ScaledEvaluation = static_cast<CompressedScore>(scaledEvaluation) };
             }
@@ -1342,7 +1342,7 @@ namespace StockDory
             // We should stop searching if we have reached the maximum depth as otherwise we may start accessing
             // memory we haven't allocated
             if (ply >= MaxDepth) [[unlikely]]
-                return Board.Checked<Color>() ? Draw : CorrectEvaluation<Color>(ScaleEvaluation<Color>(), ply);
+                return Board.Checked<Color>() ? Draw : CorrectEvaluation<Color>(ScaleEvaluation(), ply);
 
             const ZobristHash hash = Board.Zobrist();
 
@@ -1391,7 +1391,7 @@ namespace StockDory
 
             if (ttEntry.ScaledEvaluation != None) scaledEvaluation = ttEntry.ScaledEvaluation;
             else {
-                scaledEvaluation = ScaleEvaluation<Color>();
+                scaledEvaluation = ScaleEvaluation();
 
                 if (ttEntry.Type == Invalid)
                     TT[hash] = { .ScaledEvaluation = static_cast<CompressedScore>(scaledEvaluation) };
@@ -1608,7 +1608,6 @@ namespace StockDory
             }
         }
 
-        template<Color Color>
         [[clang::noinline]]
         Score ScaleEvaluation() const
         {
@@ -1626,7 +1625,7 @@ namespace StockDory
                                              (static_cast<int32_t>(Count(queen )) - 2) * MaterialScalingWeightQueen  ;
 
             return std::clamp<Score>(
-                (Evaluation::Evaluate(Color, ThreadId) * weightedMaterial) / MaterialScalingQuantization,
+                (Evaluation::Evaluate(Board, ThreadId) * weightedMaterial) / MaterialScalingQuantization,
                 -MateInMaxDepth + 1,
                  MateInMaxDepth - 1
             );

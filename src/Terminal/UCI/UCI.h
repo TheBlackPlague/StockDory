@@ -246,7 +246,7 @@ namespace StockDory
 
             Board.LoadForEvaluation();
 
-            const Score evaluation = WDLCalculator::S(Board, Evaluation::Evaluate(Board.ColorToMove()));
+            const Score evaluation = WDLCalculator::S(Board, Evaluation::Evaluate(Board));
 
             std::stringstream ss;
             ss << "FEN: " << Board.Fen() << "\n";

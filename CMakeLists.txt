@@ -110,6 +110,10 @@ file(GLOB_RECURSE HEADER "src/*.h")
 
 add_executable(StockDory src/main.cpp ${HEADER})
 
+if (CMAKE_CXX_COMPILER_ID MATCHES "Clang")
+    target_compile_options(StockDory PRIVATE -fconstexpr-steps=8388608)
+endif ()
+
 if (BUILD_TUNING)
     target_compile_definitions(StockDory PRIVATE BUILD_TUNING)
 endif ()
