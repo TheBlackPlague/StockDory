@@ -122,6 +122,8 @@ namespace StockDory
     PARAMETER(uint8_t, NMPMinimumReduction,   3,  1,   6);
     PARAMETER(uint8_t, NMPDepthFactor     ,   3,  2,   6);
     PARAMETER(uint8_t, NMPEvaluationFactor, 180, 90, 255);
+    PARAMETER(uint8_t, NMPMarginBase      , 170,  0, 255);
+    PARAMETER(uint8_t, NMPMarginFactor    ,  24,  8,  48);
 
     PARAMETER(uint8_t, IIRMinimumDepth  , 4, 3, 8);
     PARAMETER(uint8_t, IIRDepthReduction, 1, 0, 2);
