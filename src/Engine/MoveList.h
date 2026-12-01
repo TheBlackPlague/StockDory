@@ -96,6 +96,13 @@ namespace StockDory
 
         uint8_t Count() const { return Size; }
 
+        void SkipQuiets(const uint8_t from) requires (Ordering == Ordered)
+        {
+            uint8_t w = from;
+            for (uint8_t k = from; k < Size; k++) if (!Internal[k].Move.Quiet()) Internal[w++] = Internal[k];
+            Size = w;
+        }
+
         Move operator [](const uint8_t index) const requires (Ordering == Unordered) { return Internal[index]; }
 
         const Move* begin() const requires (Ordering == Unordered) { return Internal.data()       ; }

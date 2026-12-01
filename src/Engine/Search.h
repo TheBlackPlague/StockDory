@@ -1118,24 +1118,18 @@ namespace StockDory
                 // Avoid pruning in PV (includes root), when under check, or when our best evaluation so far is losing
                 // as we may return a mated score without verifying otherwise
                 if (!PV && !checked && !IsLoss(bestEvaluation)) {
-                    // Forward Futility Pruning (FFP):
-                    //
-                    // FFP is a technique which tries to reasonably estimate whether it's futile to continue searching
-                    // through the subtrees of a branch. It uses the static evaluation, with the addition of a margin
-                    // that depends on how far the search is from the leaf, and checks if the branch is recoverable; if
-                    // it is not, then the branch is pruned, saving search time for elsewhere
-                    if (!IsLoss(staticEvaluation) && quiet && staticEvaluation + depth * FFPDepthFactor <= alpha)
-                        break;
+                    if (quiet) {
+                        if (!IsLoss(staticEvaluation) && staticEvaluation + depth * FFPDepthFactor <= alpha) {
+                            moves.SkipQuiets(i + 1);
+                            continue;
+                        }
 
-                    // Late Move Pruning (LMP):
-                    //
-                    // LMP is a technique which heavily relies on the accuracy of the move policy: it leverages that
-                    // with an accurate and stable move policy, in the vast majority of branches, all the good moves
-                    // would have already been searched earlier and that all the moves that are searched later are
-                    // likely not good moves and we can avoid searching them entirely. This is less reliable further
-                    // from the leaves of the tree and hence applied at low depths
-                    if (majorMaterial && depth <= LMPMaximumDepth && seenQuiets > LMPLastQuietBase + depth * depth)
-                        break;
+                        if (majorMaterial && depth <= LMPMaximumDepth &&
+                            seenQuiets > LMPLastQuietBase + depth * depth) {
+                            moves.SkipQuiets(i + 1);
+                            continue;
+                        }
+                    }
                 }
 
                 const PieceType movingPiece = Board[move.From()].Type();
