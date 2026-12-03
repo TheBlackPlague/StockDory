@@ -1118,24 +1118,38 @@ namespace StockDory
                 // Avoid pruning in PV (includes root), when under check, or when our best evaluation so far is losing
                 // as we may return a mated score without verifying otherwise
                 if (!PV && !checked && !IsLoss(bestEvaluation)) {
-                    // Forward Futility Pruning (FFP):
-                    //
-                    // FFP is a technique which tries to reasonably estimate whether it's futile to continue searching
-                    // through the subtrees of a branch. It uses the static evaluation, with the addition of a margin
-                    // that depends on how far the search is from the leaf, and checks if the branch is recoverable; if
-                    // it is not, then the branch is pruned, saving search time for elsewhere
-                    if (!IsLoss(staticEvaluation) && quiet && staticEvaluation + depth * FFPDepthFactor <= alpha)
-                        break;
+                    if (quiet) {
+                        // Quiet Move Loop Pruning:
+                        //
+                        // These pruning techniques apply only for quiet moves and do not apply to moves that are
+                        // tactical (captures & promotions)
 
-                    // Late Move Pruning (LMP):
-                    //
-                    // LMP is a technique which heavily relies on the accuracy of the move policy: it leverages that
-                    // with an accurate and stable move policy, in the vast majority of branches, all the good moves
-                    // would have already been searched earlier and that all the moves that are searched later are
-                    // likely not good moves and we can avoid searching them entirely. This is less reliable further
-                    // from the leaves of the tree and hence applied at low depths
-                    if (majorMaterial && depth <= LMPMaximumDepth && seenQuiets > LMPLastQuietBase + depth * depth)
-                        break;
+                        // Forward Futility Pruning (FFP):
+                        //
+                        // FFP is a technique which tries to reasonably estimate whether it's futile to continue
+                        // searching through the quiet moves of a branch. It uses the static evaluation, with the
+                        // addition of a margin that depends on how far the search is from the leaf, and checks if the
+                        // branch is recoverable through a quiet move; if it is not, then the remaining quiet moves are
+                        // skipped, saving search time for elsewhere
+                        if (!IsLoss(staticEvaluation) && staticEvaluation + depth * FFPDepthFactor <= alpha) {
+                            moves.SkipQuiets(i + 1);
+                            continue;
+                        }
+
+                        // Late Move Pruning (LMP):
+                        //
+                        // LMP is a technique which heavily relies on the accuracy of the move policy: it leverages that
+                        // with an accurate and stable move policy, in the vast majority of branches, all the good quiet
+                        // moves would have already been searched earlier and that all the quiet moves that are searched
+                        // later are likely not good moves and we can avoid searching them entirely. This is less
+                        // reliable the further the current node is from the leaves of the tree and hence is applied
+                        // at low depths (close to the leaves)
+                        if (majorMaterial && depth <= LMPMaximumDepth &&
+                            seenQuiets > LMPLastQuietBase + depth * depth) {
+                            moves.SkipQuiets(i + 1);
+                            continue;
+                        }
+                    }
                 }
 
                 const PieceType movingPiece = Board[move.From()].Type();
