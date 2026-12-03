@@ -51,28 +51,13 @@ ifdef EVALFILE
 	$(RM) src/Engine/Model/*
 	$(CP) $(EVALFILE) src/Engine/Model/Network.nnue
 endif
-	@echo "[*] Performing initial build for profiling..."
+	@echo "[*] Performing profile-guided build..."
 	cmake -B Build -G Ninja \
 		-DCMAKE_BUILD_TYPE=Release \
 		-DCMAKE_CXX_COMPILER=$(CXX) \
 		-DBUILD_TUNING=$(BUILD_TUNING) \
-		-DBUILD_PGO=ON
-	cmake --build Build --config Release
-
-	@echo "[*] Running benchmark to generate profiling data..."
-	Build$(SLASH)StockDory$(EXT) bench
-
-	@echo "[*] Merging profiling data..."
-	$(LLVM_PROFDATA) merge -output=Build/pgo.profdata Build/pgo.profraw
-	$(RM) Build$(SLASH)StockDory$(EXT)
-	$(RM) Build$(SLASH)pgo.profraw
-
-	@echo "[*] Performing optimized build with profiling data..."
-	cmake -B Build -G Ninja \
-		-DCMAKE_BUILD_TYPE=Release \
-		-DCMAKE_CXX_COMPILER=$(CXX) \
-		-DBUILD_TUNING=$(BUILD_TUNING) \
-		-DBUILD_PGO=ON
+		-DBUILD_PGO=ON \
+		-DLLVM_PROFDATA=$(LLVM_PROFDATA)
 	cmake --build Build --config Release
 
 	@echo "[*] Copying final binary to root directory..."
