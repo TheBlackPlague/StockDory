@@ -80,18 +80,9 @@ if (ARCHITECTURE_FLAGS)
     set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} ${ARCHITECTURE_FLAGS}")
 endif ()
 
-if (BUILD_PGO)
-    if (NOT EXISTS ${CMAKE_BINARY_DIR}/pgo.profdata)
-        message(STATUS "PGO: No profile data found, adding profiling steps to the build...")
-        set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -fprofile-instr-generate=${CMAKE_BINARY_DIR}/pgo.profraw")
-    else ()
-        message(STATUS "PGO: Profile data found, using it for optimization...")
-        set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -fprofile-use=${CMAKE_BINARY_DIR}/pgo.profdata")
-    endif ()
-endif ()
-
 include(FetchDependencies.cmake)
 include(EmbedFile.cmake)
+include(ProfileGuidedOptimization.cmake)
 
 file(GLOB NNModel "src/Engine/Model/*.nnue")
 
@@ -106,24 +97,44 @@ endif ()
 
 file(GLOB_RECURSE HEADER "src/*.h")
 
-add_executable(StockDory src/main.cpp ${HEADER})
+if (BUILD_PGO)
+    add_library(StockDoryBitcode OBJECT src/main.cpp ${HEADER})
+
+    set(SOURCE StockDoryBitcode)
+else ()
+    add_executable(StockDory src/main.cpp ${HEADER})
+
+    set(SOURCE StockDory)
+endif ()
 
 if (BUILD_TUNING)
-    target_compile_definitions(StockDory PRIVATE BUILD_TUNING)
+    target_compile_definitions(${SOURCE} PRIVATE BUILD_TUNING)
 endif ()
 
-target_include_directories(StockDory PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
-target_include_directories(StockDory PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/BuildSystem)
+target_include_directories(${SOURCE} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_include_directories(${SOURCE} PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/BuildSystem)
 
-target_include_directories(StockDory PRIVATE ${fastrange_SOURCE_DIR} ${strutil_SOURCE_DIR})
+target_include_directories(${SOURCE} PRIVATE ${fastrange_SOURCE_DIR} ${strutil_SOURCE_DIR})
 
-target_link_libraries(StockDory MantaRay)
+target_link_libraries(${SOURCE} MantaRay)
 
-if (WIN32)
-    target_link_libraries(StockDory advapi32)
+target_compile_options(${SOURCE} PRIVATE -Wno-c23-extensions)
+
+if (BUILD_PGO)
+    ProfileGuidedExecutable(StockDory StockDoryBitcode)
+
+    set(EXECUTABLES StockDory StockDoryInstrumented)
 else ()
-    target_link_libraries(StockDory pthread)
+    set(EXECUTABLES StockDory)
 endif ()
+
+foreach (EXECUTABLE ${EXECUTABLES})
+    if (WIN32)
+        target_link_libraries(${EXECUTABLE} advapi32)
+    else ()
+        target_link_libraries(${EXECUTABLE} pthread)
+    endif ()
+endforeach ()
 
 if (CMAKE_BUILD_TYPE MATCHES "Release")
     message(STATUS "Flags: ${CMAKE_CXX_FLAGS} | ${CMAKE_CXX_FLAGS_RELEASE}")
