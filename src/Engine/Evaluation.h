@@ -46,24 +46,48 @@ namespace StockDory
             return Output(y, 400);
         }
 
-        constexpr auto Eclipse() { return PerspectiveBase768<1536>(); }
+        template<size_t Hidden, bool SquaredActivation = true>
+        constexpr auto PerspectiveBaseHM()
+        {
+            using namespace MantaRay;
+
+            auto [stm, ntm] = Input<KingBuckets<Mirrored({})>>();
+
+            const auto l0 = Affine(768, Hidden, Weights<i16>(255, Clip(1.98)), Biases<i16>(255, Clip(1.98)));
+            const auto l1 = SquaredActivation ?
+                Affine(2 * Hidden, 1, Weights<i16>(64, Clip(1.98)), Biases<i16>(255 * 64), DivideBy(255)) :
+                Affine(2 * Hidden, 1, Weights<i16>(64, Clip(1.98)), Biases<i16>(255 * 64)               ) ;
+
+            const auto yStm = SquaredActivation ? SquaredClippedReLU(l0(stm)) : ClippedReLU(l0(stm));
+            const auto yNtm = SquaredActivation ? SquaredClippedReLU(l0(ntm)) : ClippedReLU(l0(ntm));
+
+            const auto yConcat = Concat(yStm, yNtm);
+
+            const auto y = l1(yConcat);
+
+            return Output(y, 400);
+        }
+
+        constexpr auto Eclipse  () { return PerspectiveBase768<1536>(); }
+
+        constexpr auto Parhelion() { return PerspectiveBaseHM <1536>(); }
 
     } // Networks
 
     // Network:
-    using Eclipse = MantaRay::Network<Networks::Eclipse>;
+    using Parhelion = MantaRay::Network<Networks::Parhelion>;
 
-    constexpr std::string_view NetworkName = "Eclipse";
+    constexpr std::string_view NetworkName = "Parhelion";
 
     // Accumulator Stack:
     constexpr size_t AccumulatorStackSize = MaxDepth + 1;
 
     // Defaults to lazy updates
-    using NetworkStack = MantaRay::AccumulatorStack<Networks::Eclipse, AccumulatorStackSize>;
+    using NetworkStack = MantaRay::AccumulatorStack<Networks::Parhelion, AccumulatorStackSize>;
 
     using NetworkDelta = MantaRay::PieceDelta;
 
-    inline Eclipse Network;
+    inline Parhelion Network;
 
     [[maybe_unused]]
     inline const bool NetworkLoaded = [] -> bool
