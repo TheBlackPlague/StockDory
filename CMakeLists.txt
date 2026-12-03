@@ -118,6 +118,8 @@ target_include_directories(${SOURCE} PRIVATE ${fastrange_SOURCE_DIR} ${strutil_S
 
 target_link_libraries(${SOURCE} MantaRay)
 
+target_compile_options(${SOURCE} PRIVATE -Wno-c23-extensions)
+
 if (BUILD_PGO)
     ProfileGuidedExecutable(StockDory StockDoryBitcode)
 
