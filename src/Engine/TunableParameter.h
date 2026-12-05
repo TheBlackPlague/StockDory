@@ -167,6 +167,8 @@ namespace StockDory
 
     PARAMETER(uint8_t, TTReplacementDepthMargin, 3, 0, 6);
 
+    PARAMETER(uint16_t, HMCEvaluationAdjust, 200, 120, 400);
+
 #undef PARAMETER
 
 }

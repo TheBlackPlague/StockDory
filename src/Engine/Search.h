@@ -1609,8 +1609,13 @@ namespace StockDory
 
             const int32_t correction = minorCorrection + majorCorrection + continuationCorrection;
 
+            const int32_t correctedEvaluation = evaluation + correction / CorrectionHistoryQuantization;
+
+            const int32_t hmcAdjustEvaluation = correctedEvaluation *
+                (HMCEvaluationAdjust - Stack[ply].HalfMoveClock) / HMCEvaluationAdjust;
+
             return std::clamp<Score>(
-                evaluation + correction / CorrectionHistoryQuantization,
+                hmcAdjustEvaluation,
                 -MateInMaxDepth + 1,
                  MateInMaxDepth - 1
             );
