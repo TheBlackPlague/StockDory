@@ -45,8 +45,9 @@ namespace StockDory
 
         const HTable& History;
 
-        const HTable& Counter ;
-        const HTable& Followup;
+        const HTable& Continuation1;
+        const HTable& Continuation2;
+        const HTable& Continuation4;
 
         const CaptureHTable& CaptureHistory;
 
@@ -58,12 +59,13 @@ namespace StockDory
             const Move killerOne,
             const Move killerTwo,
             const HTable&  history,
-            const HTable&  counter,
-            const HTable& followup,
+            const HTable&    cont1,
+            const HTable&    cont2,
+            const HTable&    cont4,
             const CaptureHTable& captureHistory,
             const Move tt
-        ) : Board(board), KillerOne(killerOne), KillerTwo(killerTwo), History(history), Counter(counter),
-            Followup(followup), CaptureHistory(captureHistory), TTMove(tt) {}
+        ) : Board(board), KillerOne(killerOne), KillerTwo(killerTwo), History(history), Continuation1(cont1),
+            Continuation2(cont2), Continuation4(cont4), CaptureHistory(captureHistory), TTMove(tt) {}
 
         template<PieceType Type, PieceType Promotion = NAPT>
         int32_t Score(const Move move) const
@@ -105,9 +107,10 @@ namespace StockDory
             if (move.SameIdentity(KillerOne)) score += HistoryLimit    ;
             if (move.SameIdentity(KillerTwo)) score += HistoryLimit / 2;
 
-            score += History [Us][Type][move.To()];
-            score += Counter [Us][Type][move.To()];
-            score += Followup[Us][Type][move.To()];
+            score += History      [Us][Type][move.To()];
+            score += Continuation1[Us][Type][move.To()];
+            score += Continuation2[Us][Type][move.To()];
+            score += Continuation4[Us][Type][move.To()];
 
             return score;
         }

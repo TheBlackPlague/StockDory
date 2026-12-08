@@ -1089,10 +1089,11 @@ namespace StockDory
                 return NullHistory;
             };
 
-            const HTable& counter  = Continuation(1);
-            const HTable& followup = Continuation(2);
+            const HTable& cont1 = Continuation(1);
+            const HTable& cont2 = Continuation(2);
+            const HTable& cont4 = Continuation(4);
 
-            MoveList<Us, Ordered> moves (Board, ply, Killer, History, counter, followup, CaptureHistory, ttMove);
+            MoveList<Us, Ordered> moves (Board, ply, Killer, History, cont1, cont2, cont4, CaptureHistory, ttMove);
 
             SearchTranspositionEntry ttEntryNew
             {
@@ -1461,7 +1462,7 @@ namespace StockDory
             if (staticEvaluation > alpha) alpha = staticEvaluation;
 
             MoveList<Us, Ordered, CaptureMoves> moves (
-                Board, ply, Killer, NullHistory, NullHistory, NullHistory, CaptureHistory
+                Board, ply, Killer, NullHistory, NullHistory, NullHistory, NullHistory, CaptureHistory
             );
 
             Score bestEvaluation = staticEvaluation;
@@ -1547,15 +1548,21 @@ namespace StockDory
             };
 
             if (Stack[ply - 1].Move) {
-                int16_t& counter  = Continuation(1);
+                int16_t& continuation = Continuation(1);
 
-                counter  += bonus * (Increase ? 1 : -1) - counter  * bonus / HistoryLimit;
+                continuation += bonus * (Increase ? 1 : -1) - continuation  * bonus / HistoryLimit;
             }
 
             if (Stack[ply - 2].Move) {
-                int16_t& followup = Continuation(2);
+                int16_t& continuation = Continuation(2);
 
-                followup += bonus * (Increase ? 1 : -1) - followup * bonus / HistoryLimit;
+                continuation += bonus * (Increase ? 1 : -1) - continuation * bonus / HistoryLimit;
+            }
+
+            if (Stack[ply - 4].Move) {
+                int16_t& continuation = Continuation(4);
+
+                continuation += bonus * (Increase ? 1 : -1) - continuation * bonus / HistoryLimit;
             }
         }
 

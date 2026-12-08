@@ -79,14 +79,15 @@ namespace StockDory
             const uint8_t                   ply,
             const KTable&                killer,
             const HTable&               history,
-            const HTable&               counter,
-            const HTable&              followup,
+            const HTable&                 cont1,
+            const HTable&                 cont2,
+            const HTable&                 cont4,
             const CaptureHTable& captureHistory,
             const Move                   ttMove = {}
         ) requires (Ordering == Ordered)
         {
             const OrderingPolicy policy (
-                board, killer[0][ply], killer[1][ply], history, counter, followup, captureHistory, ttMove
+                board, killer[0][ply], killer[1][ply], history, cont1, cont2, cont4, captureHistory, ttMove
             );
 
             Emitter emitter (*this, policy);
