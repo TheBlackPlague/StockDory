@@ -66,7 +66,7 @@ namespace StockDory
         {
             const int32_t value = (std::log(depth) * std::log(move) / 2 - 0.2) * LMRQuantization;
 
-            return value / LMRQuantization > 0 ? value : 0;
+            return std::max(value, 0);
         };
 
         Array<int32_t, MaxDepth, MaxMove> temp {};
