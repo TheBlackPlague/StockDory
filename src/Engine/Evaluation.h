@@ -47,7 +47,7 @@ namespace StockDory
         }
 
         template<size_t Hidden, bool SquaredActivation = true>
-        constexpr auto PerspectiveBaseHM()
+        constexpr auto PerspectiveBase768HM()
         {
             using namespace MantaRay;
 
@@ -68,9 +68,9 @@ namespace StockDory
             return Output(y, 400);
         }
 
-        constexpr auto Eclipse  () { return PerspectiveBase768<1536>(); }
+        constexpr auto Eclipse  () { return PerspectiveBase768  <1536>(); }
 
-        constexpr auto Parhelion() { return PerspectiveBaseHM <1536>(); }
+        constexpr auto Parhelion() { return PerspectiveBase768HM<1536>(); }
 
     } // Networks
 
