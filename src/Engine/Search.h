@@ -1539,31 +1539,26 @@ namespace StockDory
 
             history += bonus * (Increase ? 1 : -1) - history * bonus / HistoryLimit;
 
-            auto Continuation = [&](const uint8_t delta) -> int16_t&
+            auto UpdateContinuation = [&](const uint8_t delta) -> void
             {
-                return ContinuationHistory[            delta % 2 == 0 ?   Us       : Opposite(Us)       ]
-                                          [Stack[ply - delta].PieceToMove ][Stack[ply - delta].Move.To()]
-                                          [                               Us                            ]
-                                          [Board[move.From()].Type()      ][                   move.To()];
+                auto Continuation = [&] -> int16_t&
+                {
+                    return ContinuationHistory[            delta % 2 == 0 ?   Us       : Opposite(Us)       ]
+                                              [Stack[ply - delta].PieceToMove ][Stack[ply - delta].Move.To()]
+                                              [                               Us                            ]
+                                              [Board[move.From()].Type()      ][                   move.To()];
+                };
+
+                if (Stack[ply - delta].Move) {
+                    int16_t& continuation = Continuation();
+
+                    continuation += bonus * (Increase ? 1 : -1) - continuation * bonus / HistoryLimit;
+                }
             };
 
-            if (Stack[ply - 1].Move) {
-                int16_t& continuation = Continuation(1);
-
-                continuation += bonus * (Increase ? 1 : -1) - continuation  * bonus / HistoryLimit;
-            }
-
-            if (Stack[ply - 2].Move) {
-                int16_t& continuation = Continuation(2);
-
-                continuation += bonus * (Increase ? 1 : -1) - continuation * bonus / HistoryLimit;
-            }
-
-            if (Stack[ply - 4].Move) {
-                int16_t& continuation = Continuation(4);
-
-                continuation += bonus * (Increase ? 1 : -1) - continuation * bonus / HistoryLimit;
-            }
+            UpdateContinuation(1);
+            UpdateContinuation(2);
+            UpdateContinuation(4);
         }
 
         template<Side Us, bool Increase>
