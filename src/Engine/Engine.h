@@ -96,7 +96,7 @@ namespace StockDory
             } else {
                 const double decayFactor = std::exp(-TimeSoftFractionRate / 1000.0 * fullMoveNumber);
 
-                const double fraction = (TimeSoftFractionMax - TimeSoftFractionDecay * decayFactor) / 1000.0;
+                const double fraction = (TimeSoftFractionMaximum - TimeSoftFractionDecay * decayFactor) / 1000.0;
 
                 baseTimeForMove = static_cast<uint64_t>(static_cast<double>(usableTime) * std::max(fraction, 0.0));
             }

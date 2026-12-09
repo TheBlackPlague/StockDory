@@ -89,9 +89,9 @@ namespace StockDory
     PARAMETER(uint8_t, TimeHardLimitClockNumerator      ,  3,  1,  4);
     PARAMETER(uint8_t, TimeHardLimitClockDenominator    ,  4,  4,  8);
 
-    PARAMETER(double, TimeSoftFractionMax  , 41.600, 25.000, 60.000);
-    PARAMETER(double, TimeSoftFractionDecay, 34.400, 15.000, 50.000);
-    PARAMETER(double, TimeSoftFractionRate , 38.600, 15.000, 80.000);
+    PARAMETER(double, TimeSoftFractionMaximum, 41.600, 25.000, 60.000);
+    PARAMETER(double, TimeSoftFractionDecay  , 34.400, 15.000, 50.000);
+    PARAMETER(double, TimeSoftFractionRate   , 38.600, 15.000, 80.000);
 
     PARAMETER(uint8_t, TimeSingleMovePartitionNumerator  ,  1,  0,  2);
     PARAMETER(uint8_t, TimeSingleMovePartitionDenominator, 20, 10, 40);
@@ -100,8 +100,13 @@ namespace StockDory
     PARAMETER(double , TimeNodeBase              ,  2.025, 1.500,  3.000);
     PARAMETER(double , TimeNodeEffortWeight      ,  1.350, 0.500,  1.500);
 
-    PARAMETER(double , TimeBestMoveStabilityWeight,  0.500, 0.000,  1.000);
-    PARAMETER(uint8_t, TimeBestMoveStabilityMax   , 10    , 4    , 20    );
+    PARAMETER(double , TimeBestMoveStabilityWeight ,  0.500, 0.000,  1.000);
+    PARAMETER(uint8_t, TimeBestMoveStabilityMaximum, 10    , 4    , 20    );
+
+    PARAMETER(uint8_t, TimeEvaluationTrendLookback,  4    , 1    ,  8    );
+    PARAMETER(double , TimeEvaluationTrendWeight  ,  0.011, 0.002,  0.030);
+    PARAMETER(double , TimeEvaluationTrendMinimum ,  0.576, 0.300,  1.000);
+    PARAMETER(double , TimeEvaluationTrendMaximum ,  1.728, 1.000,  2.500);
 
     PARAMETER(uint16_t, AspirationWindowFallbackBound , 3500, 2000,  6000);
     PARAMETER(uint8_t , AspirationWindowMargin        ,   16,    8,    64);
@@ -157,7 +162,7 @@ namespace StockDory
     PARAMETER(uint16_t, CorrectionHistoryMaximumBonus      , 256, 64, 512);
     PARAMETER(uint16_t, CorrectionHistoryMinorWeight       , 256, 64, 512);
     PARAMETER(uint16_t, CorrectionHistoryMajorWeight       , 256,  0, 512);
-    PARAMETER(uint16_t, CorrectionHistoryContinuationWeight, 256, 0, 512);
+    PARAMETER(uint16_t, CorrectionHistoryContinuationWeight, 256,  0, 512);
 
     PARAMETER(uint16_t, MaterialScalingWeightPawn        ,    0,    0,   100);
     PARAMETER(uint16_t, MaterialScalingWeightKnight      ,  308,  150,   500);

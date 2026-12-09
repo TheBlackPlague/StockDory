@@ -383,6 +383,39 @@ namespace StockDory
     [[gnu::used]]
     CacheLine<Atomic<bool>> SearchStopped { true };
 
+    class EvaluationStore
+    {
+
+        Array<Score, MaxDepth> Internal {};
+
+        uint8_t Index = 0;
+
+        public:
+        constexpr EvaluationStore() = default;
+
+        constexpr EvaluationStore(const Score value) { Internal[0] = value; }
+
+        constexpr EvaluationStore& operator =(const Score value)
+        {
+            Internal[++Index] = value;
+            return *this;
+        }
+
+        [[nodiscard]]
+        // ReSharper disable once CppNonExplicitConversionOperator
+        constexpr operator Score() const { return Internal[Index]; }
+
+        [[nodiscard]]
+        constexpr Score Previous() const { return Previous(1); }
+
+        [[nodiscard]]
+        constexpr Score Previous(const uint8_t n) const
+        {
+            return Internal[Index >= n ? Index - n : 0];
+        }
+
+    };
+
     struct SearchPersistentData
     {
 
@@ -429,8 +462,6 @@ namespace StockDory
         uint8_t          Depth = 0;
         uint8_t SelectiveDepth = 0;
 
-        Score Evaluation = -Infinity;
-
         Move BestMove {};
 
         TP StartTime = {};
@@ -444,6 +475,8 @@ namespace StockDory
         bool SingleMove = false;
 
         CacheLine<Atomic<uint64_t>> Nodes { 0 };
+
+        std::conditional_t<ThreadType == Main, EvaluationStore, Score> Evaluation { -Infinity };
 
         public:
         SearchTask() {}
@@ -495,7 +528,7 @@ namespace StockDory
 
                 if (Stopped()) break;
 
-                if (ThreadType == Main) {
+                if constexpr (ThreadType == Main) {
                     // On the main thread, we need to fire events to notify handlers about the completion of the
                     // iterative deepening iteration and provide them with the results. Furthermore, if needed, the
                     // main thread is also responsible for optimizing the time allocation for the next iterations
@@ -591,7 +624,7 @@ namespace StockDory
             Limit.ActualTime = Limit.BaseTime;
         }
 
-        void SearchTimeManagement()
+        void SearchTimeManagement() requires (ThreadType == Main)
         {
             if (!Limit.Timed) return;
             if ( Limit.Fixed) return;
@@ -599,7 +632,7 @@ namespace StockDory
             if (SingleMove) return;
 
             if (LastBestMove && LastBestMove == BestMove)
-                 BestMoveStability = std::min<uint8_t>(BestMoveStability + 1, TimeBestMoveStabilityMax);
+                 BestMoveStability = std::min<uint8_t>(BestMoveStability + 1, TimeBestMoveStabilityMaximum);
             else BestMoveStability = 0;
 
             LastBestMove = BestMove;
@@ -615,8 +648,18 @@ namespace StockDory
                 factor *= TimeNodeBase - TimeNodeEffortWeight * effort;
             }
 
-            factor *= 1.0 + (1.0 - static_cast<double>(BestMoveStability) / TimeBestMoveStabilityMax   ) *
-                                                                            TimeBestMoveStabilityWeight  ;
+            factor *= 1.0 + (1.0 - static_cast<double>(BestMoveStability) / TimeBestMoveStabilityMaximum) *
+                                                                            TimeBestMoveStabilityWeight   ;
+
+            if (Depth > TimeEvaluationTrendLookback) {
+                const Score previous = Evaluation.Previous(TimeEvaluationTrendLookback);
+
+                if (!IsMate(previous) && !IsMate(Evaluation)) {
+                    const double trend = 1 + TimeEvaluationTrendWeight * (previous - Evaluation);
+
+                    factor *= std::clamp(trend, TimeEvaluationTrendMinimum, TimeEvaluationTrendMaximum);
+                }
+            }
 
             const double scaledTime = static_cast<double>(Limit.BaseTime.count()) * factor;
 
