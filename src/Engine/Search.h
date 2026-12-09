@@ -388,7 +388,7 @@ namespace StockDory
 
         Array<Score, MaxDepth> Internal {};
 
-        uint8_t CurrentDepth = 0;
+        uint8_t Index = 0;
 
         public:
         constexpr EvaluationStore() = default;
@@ -397,13 +397,13 @@ namespace StockDory
 
         constexpr EvaluationStore& operator =(const Score value)
         {
-            Internal[++CurrentDepth] = value;
+            Internal[++Index] = value;
             return *this;
         }
 
         [[nodiscard]]
         // ReSharper disable once CppNonExplicitConversionOperator
-        constexpr operator Score() const { return Internal[CurrentDepth]; }
+        constexpr operator Score() const { return Internal[Index]; }
 
         [[nodiscard]]
         constexpr Score Previous() const { return Previous(1); }
@@ -411,7 +411,7 @@ namespace StockDory
         [[nodiscard]]
         constexpr Score Previous(const uint8_t n) const
         {
-            return Internal[CurrentDepth >= n ? CurrentDepth - n : 0];
+            return Internal[Index >= n ? Index - n : 0];
         }
 
     };
