@@ -1137,7 +1137,7 @@ namespace StockDory
 
             MoveList<Us, Ordered> moves (Board, ply, Killer, History, counter, followup, CaptureHistory, ttMove);
 
-            SearchTranspositionEntry ttEntryNew
+            SearchTranspositionEntry newTTEntry
             {
                 .ScaledEvaluation = static_cast<CompressedScore>(scaledEvaluation),
                 .Move             = ttMove,
@@ -1298,8 +1298,8 @@ namespace StockDory
 
                 alpha = evaluation;
 
-                ttEntryNew.Type = Exact;
-                ttEntryNew.Move =  move;
+                newTTEntry.Type = Exact;
+                newTTEntry.Move =  move;
 
                 if (ThreadType == Main && PV && !Stopped()) {
                     // The main thread is responsible for updating the PV Table in PV branches. We should be careful
@@ -1362,7 +1362,7 @@ namespace StockDory
                     for (const auto m : searchedCaptures) UpdateCaptureHistory<Us, false>(m, depth);
                 }
 
-                ttEntryNew.Type = Beta;
+                newTTEntry.Type = Beta;
                 break;
             }
 
@@ -1371,31 +1371,37 @@ namespace StockDory
             // If we had no moves to search, it is either because we are in checkmate or stalemate
             if (moves.Count() == 0) return checked ? LossIn(ply) : Draw;
 
-            ttEntryNew.SearchEvaluation = CompressScore(bestEvaluation, ply);
+            newTTEntry.SearchEvaluation = CompressScore(bestEvaluation, ply);
 
             if (!Stopped()) {
-                const bool ttMoveIsTactical = ttEntryNew.Move.Capture() || ttEntryNew.Move.Promotion() != NAPT;
+                const bool ttMoveIsTactical = newTTEntry.Move.Capture() || newTTEntry.Move.Promotion() != NAPT;
 
                 // Correction History Update:
                 //
                 // As long as we don't expect the neural network evaluation to be off (we expect that in tactical
                 // positions), we should update our correction history so we may remember the misguidedness of the
                 // neural network evaluation and can make better decisions in the future
-                if (!checked && !IsMate(bestEvaluation) && (ttEntryNew.Type == Alpha || !ttMoveIsTactical)) {
+                if (!checked && !IsMate(bestEvaluation) && (newTTEntry.Type == Alpha || !ttMoveIsTactical)) {
                     // The correction history may have changed while searching this position's subtree, so we recorrect
                     // the scaled evaluation and use that to better orientate our correction history
                     const Score recorrectedEvaluation = CorrectEvaluation<Us>(scaledEvaluation, ply);
 
-                    if ((ttEntryNew.Type != Beta  || bestEvaluation > recorrectedEvaluation) &&
-                        (ttEntryNew.Type != Alpha || bestEvaluation < recorrectedEvaluation)  )
+                    if ((newTTEntry.Type != Beta  || bestEvaluation > recorrectedEvaluation) &&
+                        (newTTEntry.Type != Alpha || bestEvaluation < recorrectedEvaluation)  )
                         UpdateCorrectionHistory<Us>(bestEvaluation - recorrectedEvaluation, depth, ply);
                 }
 
                 // Transposition Table Writing:
                 //
-                // As long as the search has not stopped, we should try to insert/replace the transposition table entry
-                // with the new entry as it is most likely more relevant than the old entry
-                TryReplaceTT(hash, ttEntryNew);
+                // We can check if our new entry is more relevant or of higher value compared to our previous entry for
+                // this hash, and if so, we can write our new entry
+                const SearchTranspositionEntry prevTTEntry = TT[hash];
+
+                if ( newTTEntry.Type == Exact || prevTTEntry.Type == Invalid ||
+                   (prevTTEntry.Type == Alpha &&
+                     newTTEntry.Type == Beta) ||
+                     newTTEntry.Depth > prevTTEntry.Depth - TTReplacementDepthMargin)
+                    TT[hash] = newTTEntry;
             }
 
             return bestEvaluation;
@@ -1531,6 +1537,20 @@ namespace StockDory
                 alpha = evaluation;
 
                 if (evaluation >= beta) break;
+            }
+
+            if (!Stopped()) {
+                // Transposition Table Writing:
+                //
+                // As long as the search has not stopped, we should try to insert/replace the transposition table entry
+                // with the new entry as it is most likely more relevant than the old entry
+                const SearchTranspositionEntry prevTTEntry = TT[hash];
+
+                if (prevTTEntry.Type == Invalid || prevTTEntry.Depth == 0) TT[hash] = {
+                    .SearchEvaluation = CompressScore(bestEvaluation, ply),
+                    .ScaledEvaluation = static_cast<CompressedScore>(scaledEvaluation),
+                    .Type = bestEvaluation >= beta ? Beta : Alpha
+                };
             }
 
             return bestEvaluation;
