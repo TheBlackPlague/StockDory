@@ -15,15 +15,16 @@ namespace StockDory
     class Policy
     {
 
-        constexpr static Array<uint16_t, 7, 7> MvvLva = {{
-            {2005, 2004, 2003, 2002, 2001, 2000, 0000},
-            {3005, 3004, 3003, 3002, 3001, 3000, 0000},
-            {4005, 4004, 4003, 4002, 4001, 4000, 0000},
-            {5005, 5004, 5003, 5002, 5001, 5000, 0000},
-            {6005, 6004, 6003, 6002, 6001, 6000, 0000},
-            {7005, 7004, 7003, 7002, 7001, 7000, 0000},
-            {0000, 0000, 0000, 0000, 0000, 0000, 0000}
-        }};
+        static uint16_t MvvLva(const PieceType victim, const PieceType attacker)
+        {
+            // ReSharper disable once CppVariableCanBeMadeConstexpr
+            const Array<uint16_t, 5> value {
+                PolicyVictimValuePawn, PolicyVictimValueKnight, PolicyVictimValueBishop,
+                PolicyVictimValueRook, PolicyVictimValueQueen
+            };
+
+            return value[victim] + (King - attacker);
+        }
 
         // Reserving the 8 upper bits for the index to be used for fast sorting
         constexpr static int32_t MaximumScore = std::numeric_limits<int32_t>::max() >> 8;
@@ -91,10 +92,10 @@ namespace StockDory
             if (Promotion != NAPT) score += PromotionFactor[Promotion] * PromotionMultiplier;
 
             if (CaptureOnly || move.Capture()) {
-                const bool goodCapture = SEE::Accurate(Board, move, 0);
+                const bool goodCapture = SEE::Accurate(Board, move, PolicyGoodCaptureSEEThreshold);
                 const auto targetPiece = move.EnPassant() ? Pawn : Board[move.To()].Type();
 
-                score += MvvLva[targetPiece][Type] * (goodCapture ? 20 : 1);
+                score += MvvLva(targetPiece, Type) * (goodCapture ? PolicyGoodCaptureMultiplier : 1);
                 score += CaptureHistory[Us][Type][move.To()][targetPiece];
 
                 return score;
@@ -102,8 +103,8 @@ namespace StockDory
 
             if (Promotion != NAPT) return score;
 
-            if (move.SameIdentity(KillerOne)) score += HistoryLimit    ;
-            if (move.SameIdentity(KillerTwo)) score += HistoryLimit / 2;
+            if (move.SameIdentity(KillerOne)) score += PolicyKillerOneBonus;
+            if (move.SameIdentity(KillerTwo)) score += PolicyKillerTwoBonus;
 
             score += History [Us][Type][move.To()];
             score += Counter [Us][Type][move.To()];
