@@ -1039,9 +1039,9 @@ namespace StockDory
                 if (depth < RFPMaximumDepth && !IsWin(staticEvaluation) && !IsLoss(beta)) {
                     const Score correction = abs(correctedEvaluation - scaledEvaluation);
 
-                    const Score      depthMargin = depth      * RFPDepthFactor            ;
-                    const Score  improvingMargin = improving  * RFPImprovingFactor        ;
-                    const Score correctionMargin = correction * RFPCorrectionFactor / 1024;
+                    const Score      depthMargin = depth      * RFPDepthFactor                                       ;
+                    const Score  improvingMargin = improving  * RFPImprovingFactor                                   ;
+                    const Score correctionMargin = correction * RFPCorrectionFactor / RFPCorrectionFactorQuantization;
 
                     if (staticEvaluation - depthMargin + improvingMargin - correctionMargin >= beta)
                         return (staticEvaluation + beta) / 2;
