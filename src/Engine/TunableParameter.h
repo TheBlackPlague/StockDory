@@ -116,9 +116,10 @@ namespace StockDory
 
     PARAMETER(uint8_t, CheckExtension, 1, 0, 1);
 
-    PARAMETER(uint8_t, RFPMaximumDepth   ,  7,  3,  10);
-    PARAMETER(uint8_t, RFPDepthFactor    , 80, 40, 160);
-    PARAMETER(uint8_t, RFPImprovingFactor, 60,  0, 120);
+    PARAMETER(uint8_t , RFPMaximumDepth    ,   7,  3,   10);
+    PARAMETER(uint8_t , RFPDepthFactor     ,  80, 40,  160);
+    PARAMETER(uint8_t , RFPImprovingFactor ,  60,  0,  120);
+    PARAMETER(uint16_t, RFPCorrectionFactor, 512,  0, 1024);
 
     PARAMETER(uint8_t, RazoringDepth           ,   1,  1,   3);
     PARAMETER(uint8_t, RazoringEvaluationMargin, 150, 75, 255);
