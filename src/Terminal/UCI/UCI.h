@@ -179,6 +179,8 @@ namespace StockDory
                 const auto Set = [parameter](const int64_t value) -> void
                 {
                     parameter.Set(static_cast<int32_t>(value));
+
+                    LMRTable = LMRTableGenerate();
                 };
 
                 Spin(parameter.Name, parameter.Default, parameter.Min, parameter.Max, Set);

@@ -59,12 +59,11 @@ namespace StockDory
 
     inline TranspositionTable<SearchTranspositionEntry> TT (16 * MB);
 
-    inline auto LMRTable =
-    [] -> Array<int32_t, MaxDepth, MaxMove>
+    inline Array<int32_t, MaxDepth, MaxMove> LMRTableGenerate()
     {
         const auto formula = [](const size_t depth, const size_t move) -> int32_t
         {
-            const int32_t value = (std::log(depth) * std::log(move) / 2 - 0.2) * LMRQuantization;
+            const int32_t value = (std::log(depth) * std::log(move) / LMRTableDivisor + LMRTableBase) * LMRQuantization;
 
             return std::max(value, 0);
         };
@@ -75,7 +74,9 @@ namespace StockDory
         for (size_t move  = 1; move  < MaxMove ;  move++) temp[depth][move] = formula(depth, move);
 
         return temp;
-    }();
+    }
+
+    inline auto LMRTable = LMRTableGenerate();
 
     class SearchStack
     {
@@ -1081,16 +1082,17 @@ namespace StockDory
                     // b = beta
                     // dF = NMPDepthFactor
                     // eF = NMPEvaluationFactor
+                    // mE = NMPMaximumEvaluationReduction
                     // mR = NMPMinimumReduction
                     //
                     // Using "//" to denote integer division - in C++, integer division approaches towards zero
                     //
-                    // r = d - (mR + d // dF + min((e - b) // eF, mR))
+                    // r = d - (mR + d // dF + min((e - b) // eF, mE))
 
                     const auto ScalingDepthReduction      = depth / NMPDepthFactor;
                     const auto ScalingEvaluationReduction = std::min<int16_t>(
                         (staticEvaluation - beta) / NMPEvaluationFactor,
-                        NMPMinimumReduction
+                        NMPMaximumEvaluationReduction
                     );
 
                     const int16_t reducedDepth =
@@ -1518,7 +1520,7 @@ namespace StockDory
                 // SEE is essentially an evaluation that determines if an exchange of pieces is materially favorable for
                 // us or not, and if it is not, then that tactical sequence is not worth searching further, and we can
                 // prune that branch entirely
-                if (!SEE::Accurate(Board, move, 0)) continue;
+                if (!SEE::Accurate(Board, move, QuiescenceSEEThreshold)) continue;
 
                 const PreviousState state = DoMove<false>(move, ply);
 

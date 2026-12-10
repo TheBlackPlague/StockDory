@@ -124,16 +124,20 @@ namespace StockDory
     PARAMETER(uint8_t, RazoringDepth           ,   1,  1,   3);
     PARAMETER(uint8_t, RazoringEvaluationMargin, 150, 75, 255);
 
-    PARAMETER(uint8_t, NMPMinimumDepth    ,   3,  2,   8);
-    PARAMETER(uint8_t, NMPMinimumReduction,   3,  1,   6);
-    PARAMETER(uint8_t, NMPDepthFactor     ,   3,  2,   6);
-    PARAMETER(uint8_t, NMPEvaluationFactor, 180, 90, 255);
+    PARAMETER(uint8_t, NMPMinimumDepth              ,   3,  2,   8);
+    PARAMETER(uint8_t, NMPMinimumReduction          ,   3,  1,   6);
+    PARAMETER(uint8_t, NMPDepthFactor               ,   3,  2,   6);
+    PARAMETER(uint8_t, NMPEvaluationFactor          , 180, 90, 255);
+    PARAMETER(uint8_t, NMPMaximumEvaluationReduction,   3,  1,   6);
 
     PARAMETER(uint8_t, IIRMinimumDepth  , 4, 3, 8);
     PARAMETER(uint8_t, IIRDepthReduction, 1, 0, 2);
 
     PARAMETER(uint8_t, LMPMaximumDepth , 3, 1,  8);
     PARAMETER(uint8_t, LMPLastQuietBase, 3, 1, 16);
+
+    PARAMETER(double, LMRTableBase   , -0.200, -1.000, 1.000);
+    PARAMETER(double, LMRTableDivisor,  2.000,  1.500, 3.500);
 
     PARAMETER(uint8_t , LMRMinimumDepth     ,    3,   2,    8);
     PARAMETER(uint8_t , LMRMinimumMoves     ,    4,   2,    8);
@@ -172,6 +176,24 @@ namespace StockDory
     PARAMETER(uint16_t, MaterialScalingWeightQueen       ,  994,  600,  1200);
 
     PARAMETER(uint8_t, TTReplacementDepthMargin, 3, 0, 6);
+
+    PARAMETER(int16_t, QuiescenceSEEThreshold, 0, -200, 200);
+
+    PARAMETER(uint16_t, SEEValuePawn  ,   82,  50,  150);
+    PARAMETER(uint16_t, SEEValueKnight,  337, 200,  500);
+    PARAMETER(uint16_t, SEEValueBishop,  365, 200,  500);
+    PARAMETER(uint16_t, SEEValueRook  ,  477, 300,  700);
+    PARAMETER(uint16_t, SEEValueQueen , 1025, 700, 1400);
+
+    PARAMETER(int16_t , PolicyGoodCaptureSEEThreshold,     0, -200,   200);
+    PARAMETER(uint8_t , PolicyGoodCaptureMultiplier  ,    20,    8,    40);
+    PARAMETER(uint16_t, PolicyVictimValuePawn        ,  2000, 1000,  3000);
+    PARAMETER(uint16_t, PolicyVictimValueKnight      ,  3000, 1500,  4500);
+    PARAMETER(uint16_t, PolicyVictimValueBishop      ,  4000, 2000,  6000);
+    PARAMETER(uint16_t, PolicyVictimValueRook        ,  5000, 2500,  7500);
+    PARAMETER(uint16_t, PolicyVictimValueQueen       ,  6000, 3000,  9000);
+    PARAMETER(uint16_t, PolicyKillerOneBonus         , 16384, 8192, 32768);
+    PARAMETER(uint16_t, PolicyKillerTwoBonus         ,  8192, 4096, 16384);
 
 #undef PARAMETER
 

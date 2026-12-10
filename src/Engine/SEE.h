@@ -7,6 +7,7 @@
 #define STOCKDORY_SEE_H
 
 #include "Board.h"
+#include "TunableParameter.h"
 
 namespace StockDory
 {
@@ -14,9 +15,15 @@ namespace StockDory
     class SEE
     {
 
-        constexpr static Array<uint16_t, 7> Internal {
-            82, 337, 365, 477, 1025, 30000, 0
-        };
+        static uint16_t Value(const PieceType type)
+        {
+            // ReSharper disable once CppVariableCanBeMadeConstexpr
+            const Array<uint16_t, 7> value {
+                SEEValuePawn, SEEValueKnight, SEEValueBishop, SEEValueRook, SEEValueQueen, 30000, 0
+            };
+
+            return value[type];
+        }
 
         public:
         static bool Accurate(const Board& board, const Move move, const int32_t threshold)
@@ -26,10 +33,10 @@ namespace StockDory
             const Square from = move.From();
             const Square to   = move.  To();
 
-            int32_t value = Internal[board[to].Type()] - threshold;
+            int32_t value = Value(board[to].Type()) - threshold;
             if (value < 0) return false;
 
-            value -= Internal[board[from].Type()];
+            value -= Value(board[from].Type());
             if (value >= 0) return true;
 
             const BitBoard diagonal = board.PieceBoard<White>(Bishop) | board.PieceBoard<Black>(Bishop) |
@@ -52,7 +59,7 @@ namespace StockDory
 
                 ctm = Opposite(ctm);
 
-                value = -value - 1 - Internal[type];
+                value = -value - 1 - Value(type);
                 if (value >= 0) {
                     if (type == King && att & board[ctm]) ctm = Opposite(ctm);
 

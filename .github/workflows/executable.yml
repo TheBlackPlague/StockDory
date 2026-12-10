@@ -23,8 +23,13 @@ jobs:
         arch: [ x86-64, x86-64-v2, x86-64-v3, x86-64-v4, apple-m1, apple-m2, apple-m3, apple-m4, apple-m5 ]
         os: [ ubuntu-24.04 , windows-2025-vs2026, macos-26 ]
         include:
+          - os: ubuntu-24.04
+            platform: ubuntu
           - os: windows-2025-vs2026
+            platform: windows
             extension: .exe
+          - os: macos-26
+            platform: macos
         exclude:
           - os: windows-2025-vs2026
             arch: apple-m1
@@ -140,13 +145,13 @@ jobs:
 
     - name: Rename Binary
       run: |
-        mv ${{ github.workspace }}/build/StockDory${{ matrix.extension }} ${{ github.workspace }}/StockDory-${{ env.IDENTIFIER }}-${{ matrix.os }}-${{ matrix.arch }}${{ matrix.extension }}
+        mv ${{ github.workspace }}/build/StockDory${{ matrix.extension }} ${{ github.workspace }}/StockDory-${{ env.IDENTIFIER }}-${{ matrix.platform }}-${{ matrix.arch }}${{ matrix.extension }}
 
     - name: Upload Binary
       uses: actions/upload-artifact@v4
       with:
-        name: StockDory-${{ env.IDENTIFIER }}-${{ matrix.os }}-${{ matrix.arch }}
-        path: ${{ github.workspace }}/StockDory-${{ env.IDENTIFIER }}-${{ matrix.os }}-${{ matrix.arch }}${{ matrix.extension }}
+        name: StockDory-${{ env.IDENTIFIER }}-${{ matrix.platform }}-${{ matrix.arch }}
+        path: ${{ github.workspace }}/StockDory-${{ env.IDENTIFIER }}-${{ matrix.platform }}-${{ matrix.arch }}${{ matrix.extension }}
 
   release:
     if: startsWith(github.ref, 'refs/tags/')
