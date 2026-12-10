@@ -1037,10 +1037,14 @@ namespace StockDory
                 // from the transposition table, we must not prune when it is a win or when beta is a loss, as the
                 // average of the two would be a score that is neither a mate score nor a meaningful evaluation
                 if (depth < RFPMaximumDepth && !IsWin(staticEvaluation) && !IsLoss(beta)) {
-                    const Score     depthMargin = depth     * RFPDepthFactor;
-                    const Score improvingMargin = improving * RFPImprovingFactor;
+                    const Score correction = abs(correctedEvaluation - scaledEvaluation);
 
-                    if (staticEvaluation - depthMargin + improvingMargin >= beta) return (staticEvaluation + beta) / 2;
+                    const Score      depthMargin = depth      * RFPDepthFactor                                       ;
+                    const Score  improvingMargin = improving  * RFPImprovingFactor                                   ;
+                    const Score correctionMargin = correction * RFPCorrectionFactor / RFPCorrectionFactorQuantization;
+
+                    if (staticEvaluation - depthMargin + improvingMargin - correctionMargin >= beta)
+                        return (staticEvaluation + beta) / 2;
                 }
 
                 // Razoring:

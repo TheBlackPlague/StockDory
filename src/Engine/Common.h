@@ -516,6 +516,7 @@ namespace StockDory
 
     constexpr uint16_t AspirationWindowWideningQuantization =   128;
     constexpr uint16_t                      LMRQuantization =  1024;
+    constexpr uint16_t      RFPCorrectionFactorQuantization =  1024;
     constexpr uint16_t          MaterialScalingQuantization = 16384;
 
     constexpr uint16_t HistoryLimit = 16384;
