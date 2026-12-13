@@ -108,26 +108,26 @@ namespace StockDory
     PARAMETER(double , TimeEvaluationTrendMinimum ,  0.576, 0.300,  1.000);
     PARAMETER(double , TimeEvaluationTrendMaximum ,  1.728, 1.000,  2.500);
 
-    PARAMETER(uint16_t, AspirationWindowFallbackBound , 3500, 2000,  6000);
+    PARAMETER(uint16_t, AspirationWindowFallbackBound , 3570, 2000,  6000);
     PARAMETER(uint8_t , AspirationWindowMargin        ,   16,    8,    64);
-    PARAMETER(uint16_t, AspirationWindowScoreDivisor  , 8192, 2048, 32768);
-    PARAMETER(uint8_t , AspirationWindowWideningFactor,   48,   16,   128);
+    PARAMETER(uint16_t, AspirationWindowScoreDivisor  , 8621, 2048, 32768);
+    PARAMETER(uint8_t , AspirationWindowWideningFactor,   45,   16,   128);
     PARAMETER(uint8_t , AspirationWindowMinimumDepth  ,    5,    3,     8);
 
     PARAMETER(uint8_t, CheckExtension, 1, 0, 1);
 
     PARAMETER(uint8_t , RFPMaximumDepth    ,   7,  3,   10);
-    PARAMETER(uint8_t , RFPDepthFactor     ,  80, 40,  160);
-    PARAMETER(uint8_t , RFPImprovingFactor ,  60,  0,  120);
-    PARAMETER(uint16_t, RFPCorrectionFactor, 512,  0, 1024);
+    PARAMETER(uint8_t , RFPDepthFactor     ,  72, 40,  160);
+    PARAMETER(uint8_t , RFPImprovingFactor ,  65,  0,  120);
+    PARAMETER(uint16_t, RFPCorrectionFactor, 480,  0, 1024);
 
     PARAMETER(uint8_t, RazoringDepth           ,   1,  1,   3);
-    PARAMETER(uint8_t, RazoringEvaluationMargin, 150, 75, 255);
+    PARAMETER(uint8_t, RazoringEvaluationMargin, 145, 75, 255);
 
     PARAMETER(uint8_t, NMPMinimumDepth              ,   3,  2,   8);
     PARAMETER(uint8_t, NMPMinimumReduction          ,   3,  1,   6);
     PARAMETER(uint8_t, NMPDepthFactor               ,   3,  2,   6);
-    PARAMETER(uint8_t, NMPEvaluationFactor          , 180, 90, 255);
+    PARAMETER(uint8_t, NMPEvaluationFactor          , 175, 90, 255);
     PARAMETER(uint8_t, NMPMaximumEvaluationReduction,   3,  1,   6);
 
     PARAMETER(uint8_t, IIRMinimumDepth  , 4, 3, 8);
@@ -136,64 +136,64 @@ namespace StockDory
     PARAMETER(uint8_t, LMPMaximumDepth , 3, 1,  8);
     PARAMETER(uint8_t, LMPLastQuietBase, 3, 1, 16);
 
-    PARAMETER(double, LMRTableBase   , -0.200, -1.000, 1.000);
-    PARAMETER(double, LMRTableDivisor,  2.000,  1.500, 3.500);
+    PARAMETER(double, LMRTableBase   , -0.169, -1.000, 1.000);
+    PARAMETER(double, LMRTableDivisor,  1.803,  1.500, 3.500);
 
     PARAMETER(uint8_t , LMRMinimumDepth     ,    3,   2,    8);
     PARAMETER(uint8_t , LMRMinimumMoves     ,    4,   2,    8);
-    PARAMETER(uint16_t, LMRNotPVBonus       , 1024,   0, 2048);
-    PARAMETER(uint16_t, LMRTTMoveBonus      , 1024,   0, 2048);
-    PARAMETER(uint16_t, LMRNotImprovingBonus, 1024,   0, 2048);
-    PARAMETER(uint16_t, LMRGaveCheckPenalty , 1024,   0, 2048);
-    PARAMETER(uint16_t, LMRHistoryWeight    , 1024, 512, 2048);
+    PARAMETER(uint16_t, LMRNotPVBonus       , 1104,   0, 2048);
+    PARAMETER(uint16_t, LMRTTMoveBonus      ,  966,   0, 2048);
+    PARAMETER(uint16_t, LMRNotImprovingBonus, 1185,   0, 2048);
+    PARAMETER(uint16_t, LMRGaveCheckPenalty ,  919,   0, 2048);
+    PARAMETER(uint16_t, LMRHistoryWeight    , 1063, 512, 2048);
     PARAMETER(uint16_t, LMRHistoryPartition ,    2,   1,    4);
 
-    PARAMETER(uint8_t, FFPDepthFactor, 150, 75, 255);
+    PARAMETER(uint8_t, FFPDepthFactor, 145, 75, 255);
 
-    PARAMETER(uint16_t, HistoryMultiplier  ,  300, 150,  450);
-    PARAMETER(uint16_t, HistoryShiftDown   ,  250,   0,  500);
-    PARAMETER(uint16_t, HistoryDecayFactorN,  750, 512, 1024);
+    PARAMETER(uint16_t, HistoryMultiplier  ,  311, 150,  450);
+    PARAMETER(uint16_t, HistoryShiftDown   ,  248,   0,  500);
+    PARAMETER(uint16_t, HistoryDecayFactorN,  742, 512, 1024);
     PARAMETER(uint16_t, HistoryDecayFactorD, 1024, 512, 8192);
 
     PARAMETER(int16_t, EvaluationHistoryAdjustmentMultiplier  ,   8,    1,   32);
-    PARAMETER(int16_t, EvaluationHistoryAdjustmentOffset      ,   0, -128,  128);
-    PARAMETER(int16_t, EvaluationHistoryAdjustmentMaximumBonus, 512,   64, 2048);
-    PARAMETER(int16_t, EvaluationHistoryAdjustmentMaximumMalus, 256,   64, 2048);
+    PARAMETER(int16_t, EvaluationHistoryAdjustmentOffset      ,  -5, -128,  128);
+    PARAMETER(int16_t, EvaluationHistoryAdjustmentMaximumBonus, 505,   64, 2048);
+    PARAMETER(int16_t, EvaluationHistoryAdjustmentMaximumMalus, 289,   64, 2048);
 
-    PARAMETER(uint16_t, CaptureHistoryMultiplier, 300, 150, 450);
-    PARAMETER(uint16_t, CaptureHistoryShiftDown , 250,   0, 500);
+    PARAMETER(uint16_t, CaptureHistoryMultiplier, 297, 150, 450);
+    PARAMETER(uint16_t, CaptureHistoryShiftDown , 264,   0, 500);
 
     PARAMETER(uint8_t , CorrectionHistoryDepthDivisor      ,   8,  1,  32);
-    PARAMETER(uint16_t, CorrectionHistoryMaximumBonus      , 256, 64, 512);
-    PARAMETER(uint16_t, CorrectionHistoryMinorWeight       , 256, 64, 512);
-    PARAMETER(uint16_t, CorrectionHistoryMajorWeight       , 256,  0, 512);
-    PARAMETER(uint16_t, CorrectionHistoryContinuationWeight, 256,  0, 512);
+    PARAMETER(uint16_t, CorrectionHistoryMaximumBonus      , 243, 64, 512);
+    PARAMETER(uint16_t, CorrectionHistoryMinorWeight       , 224, 64, 512);
+    PARAMETER(uint16_t, CorrectionHistoryMajorWeight       , 232,  0, 512);
+    PARAMETER(uint16_t, CorrectionHistoryContinuationWeight, 282,  0, 512);
 
     PARAMETER(uint16_t, MaterialScalingWeightPawn        ,    0,    0,   100);
-    PARAMETER(uint16_t, MaterialScalingWeightKnight      ,  308,  150,   500);
-    PARAMETER(uint16_t, MaterialScalingWeightBishop      ,  346,  150,   550);
-    PARAMETER(uint16_t, MaterialScalingWeightRook        ,  521,  300,   800);
-    PARAMETER(uint16_t, MaterialScalingWeightQueen       ,  994,  600,  1200);
+    PARAMETER(uint16_t, MaterialScalingWeightKnight      ,  317,  150,   500);
+    PARAMETER(uint16_t, MaterialScalingWeightBishop      ,  307,  150,   550);
+    PARAMETER(uint16_t, MaterialScalingWeightRook        ,  474,  300,   800);
+    PARAMETER(uint16_t, MaterialScalingWeightQueen       ,  964,  600,  1200);
 
     PARAMETER(uint8_t, TTReplacementDepthMargin, 3, 0, 6);
 
-    PARAMETER(int16_t, QuiescenceSEEThreshold, 0, -200, 200);
+    PARAMETER(int16_t, QuiescenceSEEThreshold, -46, -200, 200);
 
-    PARAMETER(uint16_t, SEEValuePawn  ,   82,  50,  150);
-    PARAMETER(uint16_t, SEEValueKnight,  337, 200,  500);
-    PARAMETER(uint16_t, SEEValueBishop,  365, 200,  500);
-    PARAMETER(uint16_t, SEEValueRook  ,  477, 300,  700);
-    PARAMETER(uint16_t, SEEValueQueen , 1025, 700, 1400);
+    PARAMETER(uint16_t, SEEValuePawn  ,   81,  50,  150);
+    PARAMETER(uint16_t, SEEValueKnight,  340, 200,  500);
+    PARAMETER(uint16_t, SEEValueBishop,  363, 200,  500);
+    PARAMETER(uint16_t, SEEValueRook  ,  495, 300,  700);
+    PARAMETER(uint16_t, SEEValueQueen ,  980, 700, 1400);
 
-    PARAMETER(int16_t , PolicyGoodCaptureSEEThreshold,     0, -200,   200);
+    PARAMETER(int16_t , PolicyGoodCaptureSEEThreshold,   -23, -200,   200);
     PARAMETER(uint8_t , PolicyGoodCaptureMultiplier  ,    20,    8,    40);
-    PARAMETER(uint16_t, PolicyVictimValuePawn        ,  2000, 1000,  3000);
-    PARAMETER(uint16_t, PolicyVictimValueKnight      ,  3000, 1500,  4500);
-    PARAMETER(uint16_t, PolicyVictimValueBishop      ,  4000, 2000,  6000);
-    PARAMETER(uint16_t, PolicyVictimValueRook        ,  5000, 2500,  7500);
-    PARAMETER(uint16_t, PolicyVictimValueQueen       ,  6000, 3000,  9000);
-    PARAMETER(uint16_t, PolicyKillerOneBonus         , 16384, 8192, 32768);
-    PARAMETER(uint16_t, PolicyKillerTwoBonus         ,  8192, 4096, 16384);
+    PARAMETER(uint16_t, PolicyVictimValuePawn        ,  1890, 1000,  3000);
+    PARAMETER(uint16_t, PolicyVictimValueKnight      ,  3258, 1500,  4500);
+    PARAMETER(uint16_t, PolicyVictimValueBishop      ,  4098, 2000,  6000);
+    PARAMETER(uint16_t, PolicyVictimValueRook        ,  4840, 2500,  7500);
+    PARAMETER(uint16_t, PolicyVictimValueQueen       ,  6077, 3000,  9000);
+    PARAMETER(uint16_t, PolicyKillerOneBonus         , 16185, 8192, 32768);
+    PARAMETER(uint16_t, PolicyKillerTwoBonus         ,  7755, 4096, 16384);
 
 #undef PARAMETER
 
