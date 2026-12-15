@@ -91,6 +91,7 @@ namespace StockDory
             uint8_t HalfMoveClock = 0;
 
             PieceType PieceToMove = NAPT;
+            PieceType TargetPiece = NAPT;
             Move             Move = { };
 
             BitBoard Threats = BBDefault;
@@ -1370,7 +1371,7 @@ namespace StockDory
                         // Capture History Updates (Asymmetric Approach):
                         //
                         // We should give a bonus for the capture that caused a beta cut-off
-                        UpdateCaptureHistory<Us, true>(move, depth);
+                        UpdateCaptureHistory<Us, true>(move, depth, ply);
 
                         // Make sure we don't apply malus to the move that caused a beta cut-off
                         if (searchedCaptures.Last() == move) searchedCaptures.Pop();
@@ -1381,7 +1382,7 @@ namespace StockDory
                     // We should apply a malus for all captures that didn't cause a beta cut-off. We generally consider
                     // captures to be good so if they aren't good (especially if they're worst than a quiet) then we
                     // should apply a malus to them
-                    for (const auto m : searchedCaptures) UpdateCaptureHistory<Us, false>(m, depth);
+                    for (const auto m : searchedCaptures) UpdateCaptureHistory<Us, false>(m, depth, ply);
                 }
 
                 ttEntryNew.Type = Beta;
@@ -1396,6 +1397,13 @@ namespace StockDory
             ttEntryNew.SearchEvaluation = CompressScore(bestEvaluation, ply);
 
             if (!Stopped()) {
+                // Opponent Move History Update:
+                //
+                // If we weren't able to improve upon our position, then it is most likely that our opponent's quiet
+                // move was very good and we should give it a bonus
+                if (ttEntryNew.Type == Alpha && Stack[ply - 1].Move && Stack[ply - 1].Move.Quiet())
+                    UpdateHistory<Them, true, true>(Stack[ply - 1].Move, depth, ply - 1);
+
                 const bool ttMoveIsTactical = ttEntryNew.Move.Capture() || ttEntryNew.Move.Promotion() != NAPT;
 
                 // Correction History Update:
@@ -1565,6 +1573,8 @@ namespace StockDory
 
             Stack[ply].       Move = move;
             Stack[ply].PieceToMove = Board[move.From()].Type();
+            Stack[ply].TargetPiece = move.EnPassant() ? Pawn  :
+                                     Board[move.  To()].Type();
 
             AccumulatorDelta delta;
 
@@ -1592,15 +1602,16 @@ namespace StockDory
             if (UpdateRepetition) Repetition.Pop();
         }
 
-        template<Side Us, bool Increase>
+        template<Side Us, bool Increase, bool CustomPly = false>
         void UpdateHistory(const Move move, const int16_t depth, const uint8_t ply)
         {
+            const auto piece = CustomPly ? Stack[ply].PieceToMove : Board[move.From()].Type();
+
             const int16_t bonus = std::clamp<int32_t>(HistoryMultiplier * depth - HistoryShiftDown, 0, HistoryLimit);
 
             int16_t& history = History[Get(Stack[ply].Threats, move.From())]
                                       [Get(Stack[ply].Threats, move.  To())]
-                                      [Us][Board[move.From()].Type()]
-                                      [          move.  To()        ];
+                                      [Us][piece][             move.  To() ];
 
             history += bonus * (Increase ? 1 : -1) - history * bonus / HistoryLimit;
 
@@ -1609,7 +1620,7 @@ namespace StockDory
                 return ContinuationHistory[            delta % 2 == 0 ?   Us       : Opposite(Us)       ]
                                           [Stack[ply - delta].PieceToMove ][Stack[ply - delta].Move.To()]
                                           [                               Us                            ]
-                                          [Board[move.From()].Type()      ][                   move.To()];
+                                          [                   piece       ][                   move.To()];
             };
 
             if (Stack[ply - 1].Move) {
@@ -1625,16 +1636,18 @@ namespace StockDory
             }
         }
 
-        template<Side Us, bool Increase>
-        void UpdateCaptureHistory(const Move move, const int16_t depth)
+        template<Side Us, bool Increase, bool CustomPly = false>
+        void UpdateCaptureHistory(const Move move, const int16_t depth, const uint8_t ply)
         {
             const int16_t bonus = std::clamp<int32_t>(
                 CaptureHistoryMultiplier * depth - CaptureHistoryShiftDown, 0, HistoryLimit
             );
 
-            const auto targetPiece = move.EnPassant() ? Pawn : Board[move.To()].Type();
+            const auto piece  = CustomPly ? Stack[ply].PieceToMove : Board[move.From()].Type();
+            const auto target = CustomPly ? Stack[ply].TargetPiece : move.EnPassant() ? Pawn  :
+                                                                     Board[move.  To()].Type();
 
-            int16_t& history = CaptureHistory[Us][Board[move.From()].Type()][move.To()][targetPiece];
+            int16_t& history = CaptureHistory[Us][piece][move.To()][target];
 
             history += bonus * (Increase ? 1 : -1) - history * bonus / HistoryLimit;
         }
