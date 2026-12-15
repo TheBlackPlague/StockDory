@@ -44,12 +44,13 @@ namespace StockDory
         const Move KillerOne;
         const Move KillerTwo;
 
-        const HTable& History;
-
-        const HTable& Counter ;
-        const HTable& Followup;
-
+        const        HTable&        History;
         const CaptureHTable& CaptureHistory;
+
+        const BitBoard Threats;
+
+        const PSQTable& Counter ;
+        const PSQTable& Followup;
 
         const Move TTMove;
 
@@ -59,12 +60,13 @@ namespace StockDory
             const Move killerOne,
             const Move killerTwo,
             const HTable&  history,
-            const HTable&  counter,
-            const HTable& followup,
             const CaptureHTable& captureHistory,
+            const BitBoard threats,
+            const PSQTable&  counter,
+            const PSQTable& followup,
             const Move tt
-        ) : Board(board), KillerOne(killerOne), KillerTwo(killerTwo), History(history), Counter(counter),
-            Followup(followup), CaptureHistory(captureHistory), TTMove(tt) {}
+        ) : Board(board), KillerOne(killerOne), KillerTwo(killerTwo), History(history), CaptureHistory(captureHistory),
+            Threats(threats), Counter(counter), Followup(followup), TTMove(tt) {}
 
         template<PieceType Type, PieceType Promotion = NAPT>
         int32_t Score(const Move move) const
@@ -106,7 +108,8 @@ namespace StockDory
             if (move.SameIdentity(KillerOne)) score += PolicyKillerOneBonus;
             if (move.SameIdentity(KillerTwo)) score += PolicyKillerTwoBonus;
 
-            score += History [Us][Type][move.To()];
+            score += History [Get(Threats, move.From())][Get(Threats, move.To())]
+                             [Us][Type][move.To()];
             score += Counter [Us][Type][move.To()];
             score += Followup[Us][Type][move.To()];
 

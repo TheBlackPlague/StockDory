@@ -93,6 +93,8 @@ namespace StockDory
             PieceType PieceToMove = NAPT;
             Move             Move = { };
 
+            BitBoard Threats = BBDefault;
+
         };
 
         private:
@@ -431,8 +433,10 @@ namespace StockDory
 
         void Decay()
         {
-            for (auto& side : History) for (auto& piece : side) for (int16_t& history : piece)
-                history = static_cast<int16_t>(history * HistoryDecayFactorN / HistoryDecayFactorD);
+            ForEach(History, [](int16_t& value)
+            {
+                value = static_cast<int16_t>(value * HistoryDecayFactorN / HistoryDecayFactorD);
+            });
         }
 
     };
@@ -1000,7 +1004,12 @@ namespace StockDory
                      EvaluationHistoryAdjustmentMaximumBonus
                 ));
 
-                int16_t& history = History[Them][Stack[ply - 1].PieceToMove][Stack[ply - 1].Move.To()];
+                const BitBoard threats = Stack[ply - 1].Threats;
+
+                int16_t& history = History[Get(threats, Stack[ply - 1].Move.From())]
+                                          [Get(threats, Stack[ply - 1].Move.  To())]
+                                          [Them][Stack[ply - 1].PieceToMove]
+                                          [      Stack[ply - 1].Move.To()];
 
                 history += bonus - history * abs(bonus) / HistoryLimit;
             }
@@ -1129,19 +1138,23 @@ namespace StockDory
             // We continue from here if we are in check
             Checked:
 
-            auto Continuation = [&](const uint8_t delta) -> const HTable&
+            Stack[ply].Threats = AttackMap<Them>(Board, Board.Occupied());
+
+            auto Continuation = [&](const uint8_t delta) -> const PSQTable&
             {
                 if (Stack[ply - delta].Move) return ContinuationHistory[            delta % 2 == 0 ? Us : Them]
                                                                        [Stack[ply - delta].PieceToMove        ]
                                                                        [Stack[ply - delta].Move.To()          ];
 
-                return NullHistory;
+                return ZeroTable;
             };
 
-            const HTable& counter  = Continuation(1);
-            const HTable& followup = Continuation(2);
+            const PSQTable& counter  = Continuation(1);
+            const PSQTable& followup = Continuation(2);
 
-            MoveList<Us, Ordered> moves (Board, ply, Killer, History, counter, followup, CaptureHistory, ttMove);
+            MoveList<Us, Ordered> moves (
+                Board, ply, Killer, History, CaptureHistory, Stack[ply].Threats, counter, followup, ttMove
+            );
 
             SearchTranspositionEntry ttEntryNew
             {
@@ -1263,7 +1276,10 @@ namespace StockDory
                         if (quiet) {
                             // Increase reduction for bad history moves and reduce for good history moves (possibly
                             // extending the search depth)
-                            const int16_t history = History[Us][movingPiece][move.To()];
+                            const int16_t history = History[Get(Stack[ply].Threats, move.From())]
+                                                           [Get(Stack[ply].Threats, move.  To())]
+                                                           [Us][movingPiece][move.To()];
+
                             r -= history * LMRHistoryPartition * LMRHistoryWeight / HistoryLimit;
                         }
 
@@ -1509,9 +1525,7 @@ namespace StockDory
             if (staticEvaluation >= beta) return beta;
             if (staticEvaluation > alpha) alpha = staticEvaluation;
 
-            MoveList<Us, Ordered, CaptureMoves> moves (
-                Board, ply, Killer, NullHistory, NullHistory, NullHistory, CaptureHistory
-            );
+            MoveList<Us, Ordered, CaptureMoves> moves (Board, ply, Killer, History, CaptureHistory);
 
             Score bestEvaluation = staticEvaluation;
             for (const Move move : moves) {
@@ -1583,7 +1597,10 @@ namespace StockDory
         {
             const int16_t bonus = std::clamp<int32_t>(HistoryMultiplier * depth - HistoryShiftDown, 0, HistoryLimit);
 
-            int16_t& history = History[Us][Board[move.From()].Type()][move.To()];
+            int16_t& history = History[Get(Stack[ply].Threats, move.From())]
+                                      [Get(Stack[ply].Threats, move.  To())]
+                                      [Us][Board[move.From()].Type()]
+                                      [          move.  To()        ];
 
             history += bonus * (Increase ? 1 : -1) - history * bonus / HistoryLimit;
 

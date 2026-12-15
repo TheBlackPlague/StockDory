@@ -52,6 +52,13 @@ namespace StockDory
         else for (auto& sub : array) Fill(sub, value);
     }
 
+    template<typename T, size_t N, typename F>
+    constexpr void ForEach(std::array<T, N>& array, F&& f)
+    {
+        if constexpr (requires { f(array[0]); }) for (auto& elem : array) f(elem);
+        else                                     for (auto&  sub : array) ForEach(sub, f);
+    }
+
     enum Side : uint8_t
     {
 
@@ -527,16 +534,28 @@ namespace StockDory
 
     using KTable = Array<Move, 2, MaxDepth>;
 
-    using        HTable = Array<int16_t, 2, 6, 64   >;
-    using CaptureHTable = Array<int16_t, 2, 6, 64, 6>;
+    using PSQTable = Array<int16_t, 2, 6, 64>;
 
-    using  CHTable = Array<HTable , 2, 6, 64       >;
-    using CCHTable = Array<int16_t, 2, 6, 64, 6, 64>;
+    using        HTable = Array<PSQTable, 2, 2       >;
+    using CaptureHTable = Array<int16_t , 2, 6, 64, 6>;
+
+    using  CHTable = Array<PSQTable, 2, 6, 64       >;
+    using CCHTable = Array<int16_t , 2, 6, 64, 6, 64>;
 
     using MinorCTable = Array<int16_t    , 2, CorrectionHistorySize>;
     using MajorCTable = Array<MinorCTable, 2                       >;
 
-    constexpr HTable NullHistory = {};
+    template<typename T>
+    constexpr T ZeroTableOf = {};
+
+    constexpr struct
+    {
+
+        template<typename T>
+        // ReSharper disable once CppNonExplicitConversionOperator
+        constexpr operator const T&() const { return ZeroTableOf<T>; }
+
+    } ZeroTable;
 
     using MemoryOrder = std::memory_order;
 
