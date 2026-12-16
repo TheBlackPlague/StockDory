@@ -1263,9 +1263,9 @@ namespace StockDory
                         // If we are not in a PV branch, we can afford to reduce the search depth further
                         if (!PV) r += LMRNotPVBonus;
 
-                        // Increase the reduction for moves if we have a transposition table move since it's most likely
-                        // the best move in the position and the others are likely worse
-                        if (ttMove) r += LMRTTMoveBonus;
+                        // If we have a transposition table move that is a capture, it's likely that later moves will
+                        // not be better so we should reduce the search depth for them
+                        if (ttMove.Capture()) r += LMRTTCaptureBonus;
 
                         // If we are not improving positionally, we can afford to reduce the search depth further
                         if (!improving) r += LMRNotImprovingBonus;
