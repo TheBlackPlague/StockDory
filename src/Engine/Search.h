@@ -53,7 +53,8 @@ namespace StockDory
         CompressedScore ScaledEvaluation = None;
         Move            Move             = StockDory::Move();
         uint8_t         Depth            = 0;
-        EntryType       Type             = Invalid;
+        EntryType       Type         : 7 = Invalid;
+        bool            PV           : 1 = false;
 
     };
 
@@ -876,6 +877,7 @@ namespace StockDory
             const SearchTranspositionEntry ttEntry = TT[hash];
 
             const bool  ttHit        = ttEntry.Type != Invalid                       ;
+            const bool  ttPV         = PV || (ttHit && ttEntry.PV)                   ;
             const Move  ttMove       = ttEntry.Move                                  ;
             const Score ttSearchEval = DecompressScore(ttEntry.SearchEvaluation, ply);
 
@@ -1162,7 +1164,8 @@ namespace StockDory
                 .ScaledEvaluation = static_cast<CompressedScore>(scaledEvaluation),
                 .Move             = ttMove,
                 .Depth            = static_cast<uint8_t>(depth),
-                .Type             = Alpha
+                .Type             = Alpha,
+                .PV               = ttPV
             };
 
             SearchedMovesStack<64> searchedCaptures;
@@ -1262,6 +1265,10 @@ namespace StockDory
 
                         // If we are not in a PV branch, we can afford to reduce the search depth further
                         if (!PV) r += LMRNotPVBonus;
+
+                        // If we were previously in a PV branch, then the continuation hereafter could be good and we
+                        // should reduce less
+                        if (ttPV) r -= LMRTTPVPenalty;
 
                         // Increase the reduction for moves if we have a transposition table move since it's most likely
                         // the best move in the position and the others are likely worse
