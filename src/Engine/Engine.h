@@ -133,9 +133,7 @@ namespace StockDory
             Stop();
             Wait();
 
-            const size_t parts = ThreadPool.Size();
-
-            ThreadPool.For(parts, [parts](const size_t part) -> void { TT.Clear(part, parts); });
+            TT.Clear();
 
             ThreadedSearch::Reset();
 
@@ -309,9 +307,7 @@ namespace StockDory
             Stop();
             Wait();
 
-            const size_t parts = ThreadPool.Size();
-
-            ThreadPool.For(parts, [parts](const size_t part) -> void { TT.Clear(part, parts); });
+            TT.Clear();
         }
 
         bool Searching() { return ThreadedSearch::Searching(); }
