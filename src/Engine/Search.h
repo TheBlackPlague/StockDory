@@ -1490,6 +1490,75 @@ namespace StockDory
                 if (ttEntry.Type == Alpha && ttSearchEval <= alpha) return ttSearchEval;
             }
 
+            // Check Evasions:
+            //
+            // When we're under check, we can't use our evaluation as a lower bound as that assumes we could choose to
+            // not make a move, which isn't legal under check. As such, we should look through all legal evasions (not
+            // just tactical ones) to see if we can find a move that escapes check. If we can't, then that means we're
+            // mated and we should return a mated score
+            if (Board.Checked<Us>()) {
+                Stack[ply].Threats = AttackMap<Them>(Board, Board.Occupied());
+
+                auto Continuation = [&](const uint8_t delta) -> const PSQTable&
+                {
+                    if (Stack[ply - delta].Move) return ContinuationHistory[            delta % 2 == 0 ? Us : Them]
+                                                                           [Stack[ply - delta].PieceToMove        ]
+                                                                           [Stack[ply - delta].Move.To()          ];
+
+                    return ZeroTable;
+                };
+
+                const PSQTable& counter  = Continuation(1);
+                const PSQTable& followup = Continuation(2);
+
+                const Move ttMove = ttEntry.Move;
+
+                MoveList<Us, Ordered> moves (
+                    Board, ply, Killer, History, CaptureHistory, Stack[ply].Threats, counter, followup, ttMove
+                );
+
+                Score bestEvaluation = LossIn(ply);
+                for (const auto [i, move] : moves) {
+                    if (!IsLoss(bestEvaluation)) {
+                        // Quiet Skipping:
+                        //
+                        // If we have found a move that already evades check, then we're out of immediate danger. The
+                        // later quiet moves are very unlikely to improve our position so we can skip them entirely as
+                        // we try to avoid searching quiets in quiescence search anyways
+                        if (move.Quiet()) {
+                            moves.SkipQuiets(i + 1);
+                            continue;
+                        }
+
+                        // Static Exchange Evaluation (SEE) Pruning:
+                        //
+                        // SEE is essentially an evaluation that determines if an exchange of pieces is materially
+                        // favorable for us or not, and if it is not, then that tactical sequence is not worth searching
+                        // further, and we can prune that branch entirely. This is safe to do if we have already found
+                        // an evasion that gets us out of check since we're no longer in immediate danger
+                        if (!SEE::Accurate(Board, move, QuiescenceSEEThreshold)) continue;
+                    }
+
+                    const PreviousState state = DoMove<false>(move, ply);
+
+                    const Score evaluation = -Quiescence<Them, PV>(ply + 1, -beta, -alpha);
+
+                    UndoMove<false>(state, move);
+
+                    if (evaluation <= bestEvaluation) continue;
+
+                    bestEvaluation = evaluation;
+
+                    if (evaluation <= alpha) continue;
+
+                    alpha = evaluation;
+
+                    if (evaluation >= beta) break;
+                }
+
+                return bestEvaluation;
+            }
+
             // Evaluation:
             //
             // Evaluation is split into 3 categories:
