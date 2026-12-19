@@ -1517,9 +1517,11 @@ namespace StockDory
                     Board, ply, Killer, History, CaptureHistory, Stack[ply].Threats, counter, followup, ttMove
                 );
 
+                uint8_t evasionsFound = 0;
+
                 Score bestEvaluation = LossIn(ply);
                 for (const auto [i, move] : moves) {
-                    if (!IsLoss(bestEvaluation)) {
+                    if (evasionsFound >= 2) {
                         // Quiet Skipping:
                         //
                         // If we have found a move that already evades check, then we're out of immediate danger. The
@@ -1548,6 +1550,8 @@ namespace StockDory
                     if (evaluation <= bestEvaluation) continue;
 
                     bestEvaluation = evaluation;
+
+                    evasionsFound++;
 
                     if (evaluation <= alpha) continue;
 
