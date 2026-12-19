@@ -1517,30 +1517,8 @@ namespace StockDory
                     Board, ply, Killer, History, CaptureHistory, Stack[ply].Threats, counter, followup, ttMove
                 );
 
-                uint8_t evasionsFound = 0;
-
                 Score bestEvaluation = LossIn(ply);
                 for (const auto [i, move] : moves) {
-                    if (evasionsFound >= 2) {
-                        // Quiet Skipping:
-                        //
-                        // If we have found a move that already evades check, then we're out of immediate danger. The
-                        // later quiet moves are very unlikely to improve our position so we can skip them entirely as
-                        // we try to avoid searching quiets in quiescence search anyways
-                        if (move.Quiet()) {
-                            moves.SkipQuiets(i + 1);
-                            continue;
-                        }
-
-                        // Static Exchange Evaluation (SEE) Pruning:
-                        //
-                        // SEE is essentially an evaluation that determines if an exchange of pieces is materially
-                        // favorable for us or not, and if it is not, then that tactical sequence is not worth searching
-                        // further, and we can prune that branch entirely. This is safe to do if we have already found
-                        // an evasion that gets us out of check since we're no longer in immediate danger
-                        if (!SEE::Accurate(Board, move, QuiescenceSEEThreshold)) continue;
-                    }
-
                     const PreviousState state = DoMove<false>(move, ply);
 
                     const Score evaluation = -Quiescence<Them, PV>(ply + 1, -beta, -alpha);
@@ -1550,8 +1528,6 @@ namespace StockDory
                     if (evaluation <= bestEvaluation) continue;
 
                     bestEvaluation = evaluation;
-
-                    evasionsFound++;
 
                     if (evaluation <= alpha) continue;
 
