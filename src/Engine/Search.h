@@ -879,7 +879,7 @@ namespace StockDory
             const Move  ttMove       = ttEntry.Move                                  ;
             const Score ttSearchEval = DecompressScore(ttEntry.SearchEvaluation, ply);
 
-            if (!PV && ttHit && ttEntry.Depth >= depth) {
+            if (!PV && ttHit && ttEntry.Depth >= depth && Stack[ply].HalfMoveClock < TTCutoffMaximumHMC) {
                 // If the entry is valid and of sufficient quality, depending on the type of the entry and the search
                 // evaluation in the entry, we can directly return the search evaluation from this entry
                 //
@@ -1472,7 +1472,7 @@ namespace StockDory
             const bool  ttHit        = ttEntry.Type != Invalid                       ;
             const Score ttSearchEval = DecompressScore(ttEntry.SearchEvaluation, ply);
 
-            if (!PV && ttHit) {
+            if (!PV && ttHit && Stack[ply].HalfMoveClock < TTCutoffMaximumHMC) {
                 // If the entry is valid and of sufficient quality, depending on the type of the entry and the search
                 // evaluation in the entry, we can directly return the search evaluation from this entry
                 //
