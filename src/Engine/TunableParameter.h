@@ -177,7 +177,7 @@ namespace StockDory
 
     PARAMETER(uint8_t, TTReplacementDepthMargin, 3, 0, 6);
 
-    PARAMETER(int16_t, QuiescenceSEEThreshold, 0, -200, 200);
+    PARAMETER(int16_t, QuiescenceSEEThreshold, -50, -200, 200);
 
     PARAMETER(uint16_t, SEEValuePawn  ,   82,  50,  150);
     PARAMETER(uint16_t, SEEValueKnight,  337, 200,  500);
@@ -185,7 +185,7 @@ namespace StockDory
     PARAMETER(uint16_t, SEEValueRook  ,  477, 300,  700);
     PARAMETER(uint16_t, SEEValueQueen , 1025, 700, 1400);
 
-    PARAMETER(int16_t , PolicyGoodCaptureSEEThreshold,     0, -200,   200);
+    PARAMETER(int16_t , PolicyGoodCaptureSEEThreshold,   -25, -200,   200);
     PARAMETER(uint8_t , PolicyGoodCaptureMultiplier  ,    20,    8,    40);
     PARAMETER(uint16_t, PolicyVictimValuePawn        ,  2000, 1000,  3000);
     PARAMETER(uint16_t, PolicyVictimValueKnight      ,  3000, 1500,  4500);
