@@ -21,6 +21,7 @@
 #include "Model/NeuralNetworkBinary.h"
 
 #include "Board.h"
+#include "TunableParameter.h"
 
 #ifndef STOCKDORY_NETWORK_NAME
 #define STOCKDORY_NETWORK_NAME "Stockfish"
@@ -672,7 +673,10 @@ namespace StockDory
         void Pop() { Internal.Pop(); }
 
         [[clang::always_inline]]
-        Score Evaluate(const Board& board) const { return Internal.Evaluate(NetworkBoardView { board }); }
+        Score Evaluate(const Board& board) const
+        {
+            return Internal.Evaluate(NetworkBoardView { board }) * static_cast<Score>(NetworkOutputScale) / 1024;
+        }
 
     };
 
