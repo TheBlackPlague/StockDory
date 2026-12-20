@@ -863,6 +863,11 @@ namespace StockDory
 
             depth = std::min<int16_t>(depth, MaxDepth - 1);
 
+            // Check Extension:
+            //
+            // If we are under check, we should search this branch deeper as it's vital to evade the check
+            if (checked) depth = std::min<int16_t>(depth + CheckExtension, MaxDepth - 1);
+
             // If we've exhausted our search depth and aren't in check, we should check if there are any tactical
             // sequences just over the horizon. If there are, we should get a more accurate evaluation through a
             // Quiescence search. If we are in check, we should go down the normal search path, extending as needed to
@@ -935,12 +940,6 @@ namespace StockDory
                 //
                 // Typically, getting in check is a sign that we aren't positionally improving
                 improving = false;
-
-                // Check Extension:
-                //
-                // If we are under check, we should search this branch deeper since we need to find a good way to evade
-                // the check
-                depth = std::min<int16_t>(depth + CheckExtension, MaxDepth - 1);
 
                 // Avoid Risky Pruning:
                 //
