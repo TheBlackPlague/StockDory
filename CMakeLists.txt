@@ -14,8 +14,8 @@ if (NOT APPLE AND CMAKE_SYSTEM_PROCESSOR MATCHES "x86_64|AMD64|amd64")
     set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -mno-avx512vnni")
 endif ()
 
-set(VERSION  "0.5"  )
-set(CODENAME "Moray")
+set(VERSION  "0.6" )
+set(CODENAME "Orca")
 
 option(BUILD_NATIVE     "Build with native optimizations enabled"          ON )
 option(BUILD_PGO        "Build with Profile Guided Optimization"           OFF)
