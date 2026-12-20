@@ -111,6 +111,12 @@ if (BUILD_TUNING)
     target_compile_definitions(${SOURCE} PRIVATE BUILD_TUNING)
 endif ()
 
+if (NNModel)
+    get_filename_component(NNModelName ${NNModel} NAME_WE)
+
+    target_compile_definitions(${SOURCE} PRIVATE "STOCKDORY_NETWORK_NAME=\"${NNModelName}\"")
+endif ()
+
 target_include_directories(${SOURCE} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_include_directories(${SOURCE} PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/BuildSystem)
 

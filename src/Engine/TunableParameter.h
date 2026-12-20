@@ -195,6 +195,9 @@ namespace StockDory
     PARAMETER(uint16_t, PolicyKillerOneBonus         , 16384, 8192, 32768);
     PARAMETER(uint16_t, PolicyKillerTwoBonus         ,  8192, 4096, 16384);
 
+    // Stockfish 15's network reads ~0.8x the scale the search was tuned for (Parhelion), out of 1024.
+    PARAMETER(uint16_t, NetworkOutputScale, 1280, 768, 1792);
+
 #undef PARAMETER
 
 }
