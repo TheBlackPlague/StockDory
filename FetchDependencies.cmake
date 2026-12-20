@@ -3,7 +3,7 @@ include(DownloadCPM.cmake)
 CPMAddPackage(
         NAME MantaRay
         GITHUB_REPOSITORY TheBlackPlague/MantaRay
-        GIT_TAG 7d240a33868e751f4d97619d6903c1c0e8bdbad6
+        GIT_TAG 8daa9136226e79a3353b0b80a0aa60406d80b65c
         OPTIONS
         "BUILD_EXAMPLES OFF"
 )
