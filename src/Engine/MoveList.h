@@ -81,13 +81,15 @@ namespace StockDory
             const HTable&               history,
             const CaptureHTable& captureHistory,
             const BitBoard              threats = BBDefault,
-            const PSQTable&             counter = ZeroTable,
-            const PSQTable&            followup = ZeroTable,
+            const PSQTable&       continuation1 = ZeroTable,
+            const PSQTable&       continuation2 = ZeroTable,
+            const PSQTable&       continuation4 = ZeroTable,
             const Move                   ttMove = {}
         ) requires (Ordering == Ordered)
         {
             const OrderingPolicy policy (
-                board, killer[0][ply], killer[1][ply], history, captureHistory, threats, counter, followup, ttMove
+                board, killer[0][ply], killer[1][ply], history, captureHistory, threats,
+                continuation1, continuation2, continuation4, ttMove
             );
 
             Emitter emitter (*this, policy);

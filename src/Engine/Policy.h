@@ -49,8 +49,9 @@ namespace StockDory
 
         const BitBoard Threats;
 
-        const PSQTable& Counter ;
-        const PSQTable& Followup;
+        const PSQTable& Continuation1;
+        const PSQTable& Continuation2;
+        const PSQTable& Continuation4;
 
         const Move TTMove;
 
@@ -62,11 +63,13 @@ namespace StockDory
             const HTable&  history,
             const CaptureHTable& captureHistory,
             const BitBoard threats,
-            const PSQTable&  counter,
-            const PSQTable& followup,
+            const PSQTable& continuation1,
+            const PSQTable& continuation2,
+            const PSQTable& continuation4,
             const Move tt
         ) : Board(board), KillerOne(killerOne), KillerTwo(killerTwo), History(history), CaptureHistory(captureHistory),
-            Threats(threats), Counter(counter), Followup(followup), TTMove(tt) {}
+            Threats(threats), Continuation1(continuation1), Continuation2(continuation2), Continuation4(continuation4),
+            TTMove(tt) {}
 
         template<PieceType Type, PieceType Promotion = NAPT>
         int32_t Score(const Move move) const
@@ -108,12 +111,16 @@ namespace StockDory
             if (move.SameIdentity(KillerOne)) score += PolicyKillerOneBonus;
             if (move.SameIdentity(KillerTwo)) score += PolicyKillerTwoBonus;
 
-            const int64_t history = History [Get(Threats, move.From())][Get(Threats, move.To())]
-                                            [Us][Type][move.To()] *  PolicyHistoryWeight
-                                  + Counter [Us][Type][move.To()] *  PolicyCounterWeight
-                                  + Followup[Us][Type][move.To()] * PolicyFollowupWeight;
+            const int64_t history = History      [Get(Threats, move.From())][Get(Threats, move.To())]
+                                                 [Us][Type][move.To()] * PolicyHistoryWeight
+                                  + Continuation1[Us][Type][move.To()] * PolicyContinuation1Weight
+                                  + Continuation2[Us][Type][move.To()] * PolicyContinuation2Weight
+                                  + Continuation4[Us][Type][move.To()] * PolicyContinuation4Weight;
 
-            constexpr int64_t weight = PolicyHistoryWeight + PolicyCounterWeight + PolicyFollowupWeight;
+            constexpr int64_t weight = PolicyHistoryWeight
+                                     + PolicyContinuation1Weight
+                                     + PolicyContinuation2Weight
+                                     + PolicyContinuation4Weight;
 
             score += history * PolicyQuietScaleN / (weight * PolicyQuietScaleD);
 

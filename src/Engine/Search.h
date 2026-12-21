@@ -1150,11 +1150,13 @@ namespace StockDory
                 return ZeroTable;
             };
 
-            const PSQTable& counter  = Continuation(1);
-            const PSQTable& followup = Continuation(2);
+            const PSQTable& continuation1 = Continuation(1);
+            const PSQTable& continuation2 = Continuation(2);
+            const PSQTable& continuation4 = Continuation(4);
 
             MoveList<Us, Ordered> moves (
-                Board, ply, Killer, History, CaptureHistory, Stack[ply].Threats, counter, followup, ttMove
+                Board, ply, Killer, History, CaptureHistory, Stack[ply].Threats,
+                continuation1, continuation2, continuation4, ttMove
             );
 
             SearchTranspositionEntry ttEntryNew
@@ -1615,25 +1617,21 @@ namespace StockDory
 
             history += bonus * (Increase ? 1 : -1) - history * bonus / HistoryLimit;
 
-            auto Continuation = [&](const uint8_t delta) -> int16_t&
+            auto UpdateContinuation = [&](const uint8_t delta) -> void
             {
-                return ContinuationHistory[            delta % 2 == 0 ?   Us       : Opposite(Us)       ]
-                                          [Stack[ply - delta].PieceToMove ][Stack[ply - delta].Move.To()]
-                                          [                               Us                            ]
-                                          [                   piece       ][                   move.To()];
+                if (!Stack[ply - delta].Move) return;
+
+                int16_t& value = ContinuationHistory[            delta % 2 == 0 ?   Us       : Opposite(Us)       ]
+                                                    [Stack[ply - delta].PieceToMove ][Stack[ply - delta].Move.To()]
+                                                    [                               Us                            ]
+                                                    [                   piece       ][                   move.To()];
+
+                value += bonus * (Increase ? 1 : -1) - value * bonus / HistoryLimit;
             };
 
-            if (Stack[ply - 1].Move) {
-                int16_t& counter  = Continuation(1);
-
-                counter  += bonus * (Increase ? 1 : -1) - counter  * bonus / HistoryLimit;
-            }
-
-            if (Stack[ply - 2].Move) {
-                int16_t& followup = Continuation(2);
-
-                followup += bonus * (Increase ? 1 : -1) - followup * bonus / HistoryLimit;
-            }
+            UpdateContinuation(1);
+            UpdateContinuation(2);
+            UpdateContinuation(4);
         }
 
         template<Side Us, bool Increase, bool CustomPly = false>

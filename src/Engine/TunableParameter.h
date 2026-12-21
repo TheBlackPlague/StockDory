@@ -195,8 +195,9 @@ namespace StockDory
     PARAMETER(uint16_t, PolicyKillerOneBonus         , 16384, 8192, 32768);
     PARAMETER(uint16_t, PolicyKillerTwoBonus         ,  8192, 4096, 16384);
     PARAMETER(uint16_t, PolicyHistoryWeight          ,   256,   64,   512);
-    PARAMETER(uint16_t, PolicyCounterWeight          ,   256,   64,   512);
-    PARAMETER(uint16_t, PolicyFollowupWeight         ,   256,   64,   512);
+    PARAMETER(uint16_t, PolicyContinuation1Weight    ,   256,   64,   512);
+    PARAMETER(uint16_t, PolicyContinuation2Weight    ,   256,   64,   512);
+    PARAMETER(uint16_t, PolicyContinuation4Weight    ,   256,   64,   512);
     PARAMETER(uint16_t, PolicyQuietScaleN            ,  3072, 1024,  8192);
     PARAMETER(uint16_t, PolicyQuietScaleD            ,  1024,  512,  2048);
 
