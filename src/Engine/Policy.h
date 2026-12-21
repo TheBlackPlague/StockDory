@@ -108,10 +108,14 @@ namespace StockDory
             if (move.SameIdentity(KillerOne)) score += PolicyKillerOneBonus;
             if (move.SameIdentity(KillerTwo)) score += PolicyKillerTwoBonus;
 
-            score += History [Get(Threats, move.From())][Get(Threats, move.To())]
-                             [Us][Type][move.To()];
-            score += Counter [Us][Type][move.To()];
-            score += Followup[Us][Type][move.To()];
+            const int64_t history = History [Get(Threats, move.From())][Get(Threats, move.To())]
+                                            [Us][Type][move.To()] *  PolicyHistoryWeight
+                                  + Counter [Us][Type][move.To()] *  PolicyCounterWeight
+                                  + Followup[Us][Type][move.To()] * PolicyFollowupWeight;
+
+            constexpr int64_t weight = PolicyHistoryWeight + PolicyCounterWeight + PolicyFollowupWeight;
+
+            score += history * PolicyQuietScaleN / (weight * PolicyQuietScaleD);
 
             return score;
         }
