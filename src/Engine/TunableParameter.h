@@ -152,6 +152,8 @@ namespace StockDory
 
     PARAMETER(uint16_t, HistoryMultiplier  ,  300, 150,  450);
     PARAMETER(uint16_t, HistoryShiftDown   ,  250,   0,  500);
+    PARAMETER(uint16_t, HistoryMalusDecayN ,   45,   0,  128);
+    PARAMETER(uint16_t, HistoryMalusDecayD , 1024, 512, 2048);
     PARAMETER(uint16_t, HistoryDecayFactorN,  750, 512, 1024);
     PARAMETER(uint16_t, HistoryDecayFactorD, 1024, 512, 8192);
 
