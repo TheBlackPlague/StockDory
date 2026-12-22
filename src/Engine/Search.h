@@ -1215,8 +1215,6 @@ namespace StockDory
                     }
                 }
 
-                const PieceType movingPiece = Board[move.From()].Type();
-
                 uint64_t nodesBeforeMove = 0;
 
                 if (Root && ThreadType == Main) nodesBeforeMove = GetNodes();
@@ -1231,83 +1229,76 @@ namespace StockDory
                 // PVS is a search technique that heavily relies on the move policy; working on the assumption that the
                 // move policy ensures that the best moves are ordered first, and thus, the first move is likely the
                 // best move. As such, the first move is searched with a full window (alpha, beta), while all future
-                // moves are searched with initially with a reduced window (alpha - 1, alpha). If the reduced window
-                // search produces favorable results (i.e., the evaluation is greater than alpha), then we research
-                // with a full window (alpha, beta) to properly evaluate the move. Due to the transposition table, all
-                // researches are relatively inexpensive, and the time we save ignoring moves that don't have potential
-                // to improve our position more than the previous moves is worth it.
+                // moves are initially searched with a null window (alpha, alpha + 1). If the null window search
+                // produces favorable results (i.e., the evaluation is greater than alpha), then we research with a full
+                // window (alpha, beta) to properly evaluate the move. Due to the transposition table, all researches
+                // are relatively inexpensive, and the time we save ignoring moves that don't have potential to improve
+                // our position more than the previous moves is worth it.
 
                 Score evaluation = 0;
 
-                if (i == 0) evaluation = -PVS<Them, PV, false>(ply + 1, depth - 1, -beta, -alpha);
-                else {
-                    bool fullDepthSearch = true;
-
-                    // Late Move Reduction and Extension (LMR-E):
+                // Late Move Reduction and Extension (LMR-E):
+                //
+                // Base LMR is a reduction technique that allows us to reduce the depth of the search for moves that
+                // appear later since, according to the move policy, they are likely worse than the moves that were
+                // searched earlier. However, LMR-E allows us to extend the search depth for moves that may be very
+                // tactically promising or likely to produce a beta cut-off. If the reduced search gives a promising
+                // evaluation (i.e., greater than alpha), we then research them at full depth. The researches are
+                // relatively inexpensive due to the transposition table, and the time we save by not searching moves
+                // that are unlikely to improve our position is worth it
+                if (!checked && depth >= LMRMinimumDepth && i >= LMRMinimumMoves) {
+                    // Reduction values are determined by a formula that takes into account the current depth and move
+                    // number.
                     //
-                    // Base LMR is a reduction technique that allows us to reduce the depth of the search for moves that
-                    // appear later since, according to the move policy, they are likely worse than the moves that were
-                    // searched earlier. However, LMR-E allows us to extend the search depth for moves that may be very
-                    // tactically promising or likely to fail high (i.e., produce a beta cut-off). If the reduced or
-                    // extended search gives a promising evaluation (i.e., greater than our current lower bound, which
-                    // is alpha), we then research them at a full depth. The researches are relatively inexpensive due
-                    // to the transposition table, and the time we save by not searching moves that are unlikely to
-                    // improve our position is worth it
-                    if (!checked && depth >= LMRMinimumDepth && i >= LMRMinimumMoves) {
-                        // Reduction values are determined by a formula that takes into account the current depth and
-                        // move number. Current formula:
-                        //
-                        // r = floor((ln(depth) * ln(i) / 2 - 0.2) * LMRGranularityFactor)
-                        int32_t r = LMRTable[depth][i];
+                    // Current formula:
+                    // reduction = floor((ln(depth) * ln(i) / 2 - 0.2) * LMRQuantization)
+                    int32_t reduction = LMRTable[depth][i];
 
-                        // If we are not in a PV branch, we can afford to reduce the search depth further
-                        if (!PV) r += LMRNotPVBonus;
+                    // If we are not in a PV branch, we can afford to reduce the search depth further
+                    if (!PV) reduction += LMRNotPVBonus;
 
-                        // Increase the reduction for moves if we have a transposition table move since it's most likely
-                        // the best move in the position and the others are likely worse
-                        if (ttMove) r += LMRTTMoveBonus;
+                    // Increase the reduction for moves if we have a transposition table move since it's most likely the
+                    // best move in the position and the others are likely worse
+                    if (ttMove) reduction += LMRTTMoveBonus;
 
-                        // If we are not improving positionally, we can afford to reduce the search depth further
-                        if (!improving) r += LMRNotImprovingBonus;
+                    // If we are not improving positionally, we can afford to reduce the search depth further
+                    if (!improving) reduction += LMRNotImprovingBonus;
 
-                        // If our move gave check, we should try to reduce the search depth less as the move may be
-                        // tactical and in certain cases, extend the search depth instead
-                        if (Board.Checked<Them>()) r -= LMRGaveCheckPenalty;
+                    // If our move gave check, we should try to reduce the search depth less as the move may be tactical
+                    // and in certain cases, extend the search depth instead
+                    if (Board.Checked<Them>()) reduction -= LMRGaveCheckPenalty;
 
-                        if (quiet) {
-                            // Increase reduction for bad history moves and reduce for good history moves (possibly
-                            // extending the search depth)
-                            const int16_t history = History[Get(Stack[ply].Threats, move.From())]
-                                                           [Get(Stack[ply].Threats, move.  To())]
-                                                           [Us][movingPiece][move.To()];
+                    if (quiet) {
+                        // Increase the reduction for bad history moves and decrease it for good history moves (possibly
+                        // extending the search depth)
+                        const int16_t history = History[Get(Stack[ply].Threats,     move.From())]
+                                                       [Get(Stack[ply].Threats,     move.  To())]
+                                                       [Us][Stack[ply].PieceToMove][move.  To() ];
 
-                            r -= history * LMRHistoryPartition * LMRHistoryWeight / HistoryLimit;
-                        }
-
-                        // Divide by the granularity factor to ensure that the fixed-point reduction is correctly
-                        // mapped to discrete reduction
-                        r /= LMRQuantization;
-
-                        const int16_t reducedDepth = std::clamp<int16_t>(depth - r, 1, depth);
-
-                        // Assume we are not in a PV branch and use a null window search
-                        evaluation = -PVS<Them, false, false>(ply + 1, reducedDepth, -alpha - 1, -alpha);
-
-                        // We should only research at full depth if the search was actually reduced. If it was not, or
-                        // if it was extended instead, the research would either repeat the same search or be shallower
-                        // than the search we just did, throwing away the deeper evaluation
-                        fullDepthSearch = evaluation > alpha && reducedDepth < depth - 1;
+                        reduction -= history * LMRHistoryWeight / HistoryLimit;
                     }
 
-                    // Assume we are not in a PV branch and use a null window search
-                    if (fullDepthSearch)
-                        evaluation = -PVS<Them, false, false>(ply + 1, depth - 1, -alpha - 1, -alpha);
+                    // The reduction is scaled up by LMRQuantization, so we should divide by it to get the actual
+                    // reduction in plies
+                    const int16_t reducedDepth = std::clamp<int16_t>(depth - reduction / LMRQuantization, 1, depth);
 
-                    // If the null window search shows potential in improving our positions, we can research with a full
-                    // window search (assuming we are in a PV branch) to get an accurate evaluation
-                    if (evaluation > alpha && evaluation < beta)
-                        evaluation = -PVS<Them, true, false>(ply + 1, depth - 1, -beta, -alpha);
+                    // Assume we are not in a PV branch and use a null window search
+                    evaluation = -PVS<Them, false, false>(ply + 1, reducedDepth, -alpha - 1, -alpha);
+
+                    // We should only research at full depth if the search was actually reduced. If it was not, or if it
+                    // was extended instead, the research would either repeat the same search or be shallower than the
+                    // search we just did, throwing away the deeper evaluation
+                    if (evaluation > alpha && reducedDepth < depth - 1)
+                        evaluation = -PVS<Them, false, false>(ply + 1, depth - 1, -alpha - 1, -alpha);
+                } else if (!PV || i > 0) {
+                    // Assume we are not in a PV branch and use a null window search
+                    evaluation = -PVS<Them, false, false>(ply + 1, depth - 1, -alpha - 1, -alpha);
                 }
+
+                // If we are in a PV branch, we should search the first move, and any move that shows potential in
+                // improving our position, with a full window to get an accurate evaluation
+                if (PV && (i == 0 || (evaluation > alpha && evaluation < beta)))
+                    evaluation = -PVS<Them, true, false>(ply + 1, depth - 1, -beta, -alpha);
 
                 UndoMove<true>(state, move);
 

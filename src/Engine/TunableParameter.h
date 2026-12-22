@@ -145,8 +145,7 @@ namespace StockDory
     PARAMETER(uint16_t, LMRTTMoveBonus      , 1024,   0, 2048);
     PARAMETER(uint16_t, LMRNotImprovingBonus, 1024,   0, 2048);
     PARAMETER(uint16_t, LMRGaveCheckPenalty , 1024,   0, 2048);
-    PARAMETER(uint16_t, LMRHistoryWeight    , 1024, 512, 2048);
-    PARAMETER(uint16_t, LMRHistoryPartition ,    2,   1,    4);
+    PARAMETER(uint16_t, LMRHistoryWeight    , 2048, 512, 8192);
 
     PARAMETER(uint8_t, FFPDepthFactor, 150, 75, 255);
 
