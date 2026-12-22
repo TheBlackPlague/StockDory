@@ -1521,7 +1521,7 @@ namespace StockDory
             // and can return immediately without searching any moves. If that is not the case, we should adjust our
             // lower bound (alpha) to be the maximum of our current lower bound and the static evaluation, as we only
             // want to look for tactical sequences that improve our position
-            if (staticEvaluation >= beta) return beta;
+            if (staticEvaluation >= beta) return IsMate(beta) ? beta : (staticEvaluation + beta) / 2;
             if (staticEvaluation > alpha) alpha = staticEvaluation;
 
             MoveList<Us, Ordered, CaptureMoves> moves (Board, ply, Killer, History, CaptureHistory);
