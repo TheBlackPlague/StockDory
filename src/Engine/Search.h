@@ -1226,8 +1226,8 @@ namespace StockDory
                 // If the transposition table move is much better than every other move, we should search it deeper. To
                 // check this, we search the other moves at a reduced depth and see if any of them gets close to its
                 // evaluation. If none of them do, the move is singular and we extend it
-                if (!Root && !Stack[ply].ExcludedMove && depth >= SEMinimumDepth && move == ttMove &&
-                    ttEntry.Type != Alpha && ttEntry.Depth >= depth - SETTDepthMargin && !IsMate(ttSearchEval)) {
+                if (!Root && depth >= SEMinimumDepth && ttEntry.Depth >= depth - SETTDepthMargin && move == ttMove &&
+                    !Stack[ply].ExcludedMove && ttEntry.Type != Alpha && !IsMate(ttSearchEval)) {
                     const Score singularBeta = ttSearchEval - depth * SEDepthFactor;
 
                     Stack[ply].ExcludedMove = move;
