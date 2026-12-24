@@ -1236,7 +1236,13 @@ namespace StockDory
 
                     Stack[ply].ExcludedMove = { };
 
-                    if (evaluation < singularBeta) nextDepth++;
+                    // Multi-Cut:
+                    //
+                    // If the move is singular, we would extend, but if the move isn't singular, then that means that
+                    // another move is good as well. If both of them are good enough to cause a beta cut-off, it is most
+                    // likely that this branch is just too good for us, and we can return immediately
+                    if      (evaluation   <  singularBeta) nextDepth++;
+                    else if (singularBeta >=         beta) return singularBeta;
                 }
 
                 uint64_t nodesBeforeMove = 0;
