@@ -63,9 +63,7 @@ namespace StockDory
     {
         const auto formula = [](const size_t depth, const size_t move) -> int32_t
         {
-            const int32_t value = (std::log(depth) * std::log(move) / LMRTableDivisor + LMRTableBase) * LMRQuantization;
-
-            return std::max(value, 0);
+            return (std::log(depth) * std::log(move) / LMRTableDivisor + LMRTableBase) * LMRQuantization;
         };
 
         Array<int32_t, MaxDepth, MaxMove> temp {};
@@ -1306,7 +1304,7 @@ namespace StockDory
                     // number.
                     //
                     // Current formula:
-                    // reduction = floor((ln(depth) * ln(i) / 2 - 0.2) * LMRQuantization)
+                    // reduction = floor((ln(depth) * ln(i) / 2 - 1.2) * LMRQuantization)
                     int32_t reduction = LMRTable[depth][i];
 
                     // If we are not in a PV branch, we can afford to reduce the search depth further
@@ -1335,7 +1333,11 @@ namespace StockDory
 
                     // The reduction is scaled up by LMRQuantization, so we should divide by it to get the actual
                     // reduction in plies
-                    const int16_t reducedDepth = std::clamp<int16_t>(depth - reduction / LMRQuantization, 1, depth);
+                    const int16_t reducedDepth = std::clamp<int16_t>(
+                        nextDepth - reduction / LMRQuantization,
+                        1,
+                        nextDepth + 1
+                    );
 
                     // Assume we are not in a PV branch and use a null window search
                     evaluation = -PVS<Them, false, false>(ply + 1, reducedDepth, -alpha - 1, -alpha);
