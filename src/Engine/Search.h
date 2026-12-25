@@ -88,7 +88,8 @@ namespace StockDory
             Score CorrectedEvaluation = None;
             Score    StaticEvaluation = None;
 
-            uint8_t HalfMoveClock = 0;
+            uint8_t    HalfMoveClock = 0;
+            uint8_t DoubleExtensions = 0;
 
             PieceType PieceToMove = NAPT;
             PieceType TargetPiece = NAPT;
@@ -798,6 +799,8 @@ namespace StockDory
 
             const bool checked = Board.Checked<Us>();
 
+            Stack[ply].DoubleExtensions = Stack[ply - 1].DoubleExtensions;
+
             // We should stop searching if we have reached the maximum depth as otherwise we may start accessing
             // memory we haven't allocated
             if (ply >= MaxDepth) [[unlikely]]
@@ -1241,8 +1244,20 @@ namespace StockDory
                     // If the move is singular, we would extend, but if the move isn't singular, then that means that
                     // another move is good as well. If both of them are good enough to cause a beta cut-off, it is most
                     // likely that this branch is just too good for us, and we can return immediately
-                    if      (evaluation   <  singularBeta) nextDepth++;
-                    else if (singularBeta >=         beta) return singularBeta;
+                    if (evaluation < singularBeta) {
+                        nextDepth++;
+
+                        // Double Extension:
+                        //
+                        // If we are not in a PV branch and the other moves aren't even close, we can extend once more.
+                        // We limit how many times this can happen in a branch, otherwise the search may never end
+                        if (!PV && evaluation < singularBeta - SEDoubleExtensionMargin &&
+                            Stack[ply].DoubleExtensions < SEDoubleExtensionLimit) {
+                            nextDepth++;
+
+                            Stack[ply].DoubleExtensions++;
+                        }
+                    } else if (singularBeta >= beta) return singularBeta;
                 }
 
                 uint64_t nodesBeforeMove = 0;
@@ -1331,6 +1346,8 @@ namespace StockDory
                     evaluation = -PVS<Them, true, false>(ply + 1, nextDepth, -beta, -alpha);
 
                 UndoMove<true>(state, move);
+
+                Stack[ply].DoubleExtensions = Stack[ply - 1].DoubleExtensions;
 
                 if (Root && ThreadType == Main) RootNodes[move.From()][move.To()] += GetNodes() - nodesBeforeMove;
 

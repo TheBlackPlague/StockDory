@@ -136,9 +136,11 @@ namespace StockDory
     PARAMETER(uint8_t, LMPMaximumDepth , 3, 1,  8);
     PARAMETER(uint8_t, LMPLastQuietBase, 3, 1, 16);
 
-    PARAMETER(uint8_t, SEMinimumDepth , 8, 4, 12);
-    PARAMETER(uint8_t, SETTDepthMargin, 3, 1,  6);
-    PARAMETER(uint8_t, SEDepthFactor  , 1, 1,  4);
+    PARAMETER(uint8_t, SEMinimumDepth         ,  8, 4,  12);
+    PARAMETER(uint8_t, SETTDepthMargin        ,  3, 1,   6);
+    PARAMETER(uint8_t, SEDepthFactor          ,  1, 1,   4);
+    PARAMETER(uint8_t, SEDoubleExtensionMargin, 24, 0, 100);
+    PARAMETER(uint8_t, SEDoubleExtensionLimit , 10, 1,  16);
 
     PARAMETER(double, LMRTableBase   , -0.200, -1.000, 1.000);
     PARAMETER(double, LMRTableDivisor,  2.000,  1.500, 3.500);
