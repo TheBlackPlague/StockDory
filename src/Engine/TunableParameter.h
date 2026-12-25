@@ -145,13 +145,14 @@ namespace StockDory
     PARAMETER(double, LMRTableBase   , -0.200, -1.000, 1.000);
     PARAMETER(double, LMRTableDivisor,  2.000,  1.500, 3.500);
 
-    PARAMETER(uint8_t , LMRMinimumDepth     ,    3,   2,    8);
-    PARAMETER(uint8_t , LMRMinimumMoves     ,    4,   2,    8);
-    PARAMETER(uint16_t, LMRNotPVBonus       , 1024,   0, 2048);
-    PARAMETER(uint16_t, LMRTTMoveBonus      , 1024,   0, 2048);
-    PARAMETER(uint16_t, LMRNotImprovingBonus, 1024,   0, 2048);
-    PARAMETER(uint16_t, LMRGaveCheckPenalty , 1024,   0, 2048);
-    PARAMETER(uint16_t, LMRHistoryWeight    , 2048, 512, 8192);
+    PARAMETER(uint8_t , LMRMinimumDepth       ,    3,   2,    8);
+    PARAMETER(uint8_t , LMRMinimumMoves       ,    4,   2,    8);
+    PARAMETER(uint16_t, LMRNotPVBonus         , 1024,   0, 2048);
+    PARAMETER(uint16_t, LMRExpectedCutoffBonus, 1024,   0, 2048);
+    PARAMETER(uint16_t, LMRTTMoveBonus        , 1024,   0, 2048);
+    PARAMETER(uint16_t, LMRNotImprovingBonus  , 1024,   0, 2048);
+    PARAMETER(uint16_t, LMRGaveCheckPenalty   , 1024,   0, 2048);
+    PARAMETER(uint16_t, LMRHistoryWeight      , 2048, 512, 8192);
 
     PARAMETER(uint8_t, FFPDepthFactor, 150, 75, 255);
 

@@ -726,7 +726,7 @@ namespace StockDory
 
                 const int16_t adjustedDepth = std::max<int16_t>(depth - reduction, 1);
 
-                const Score bestEvaluation = PVS<Us, true, true>(0, adjustedDepth, alpha, beta);
+                const Score bestEvaluation = PVS<Us, true, true, false>(0, adjustedDepth, alpha, beta);
 
                 // Optimal Search Space Searching:
                 //
@@ -764,10 +764,11 @@ namespace StockDory
             }
         }
 
-        template<Side Us, bool PV, bool Root, bool NMPAllowed = true>
+        template<Side Us, bool PV, bool Root, bool ExpectedCutoff, bool NMPAllowed = true>
         Score PVS(const uint8_t ply, int16_t depth, Score alpha, Score beta)
         {
-            static_assert(!Root || PV, "The root must always be searched as PV");
+            static_assert(!Root || PV             , "The root must always be searched as PV");
+            static_assert(!PV   || !ExpectedCutoff, "A PV branch can not be cut"            );
 
             // Opponent's side for recursive calls
             constexpr Side Them = Opposite(Us);
@@ -1126,7 +1127,7 @@ namespace StockDory
 
                     const size_t previous = Repetition.PushNull(Board.Zobrist());
 
-                    const auto evaluation = -PVS<Them, false, false, false>(
+                    const auto evaluation = -PVS<Them, false, false, !ExpectedCutoff, false>(
                         ply + 1,
                         reducedDepth,
                         -beta,
@@ -1235,7 +1236,12 @@ namespace StockDory
 
                     Stack[ply].ExcludedMove = move;
 
-                    const Score evaluation = PVS<Us, false, false>(ply, nextDepth / 2, singularBeta - 1, singularBeta);
+                    const Score evaluation = PVS<Us, false, false, ExpectedCutoff>(
+                        ply,
+                        nextDepth / 2,
+                        singularBeta - 1,
+                        singularBeta
+                    );
 
                     Stack[ply].ExcludedMove = { };
 
@@ -1312,6 +1318,10 @@ namespace StockDory
                     // If we are not in a PV branch, we can afford to reduce the search depth further
                     if (!PV) reduction += LMRNotPVBonus;
 
+                    // If we expect this branch to produce a beta cut-off, the first few moves are likely to do it, so
+                    // we can afford to reduce the search depth further
+                    if (ExpectedCutoff) reduction += LMRExpectedCutoffBonus;
+
                     // Increase the reduction for moves if we have a transposition table move since it's most likely the
                     // best move in the position and the others are likely worse
                     if (ttMove) reduction += LMRTTMoveBonus;
@@ -1338,22 +1348,22 @@ namespace StockDory
                     const int16_t reducedDepth = std::clamp<int16_t>(depth - reduction / LMRQuantization, 1, depth);
 
                     // Assume we are not in a PV branch and use a null window search
-                    evaluation = -PVS<Them, false, false>(ply + 1, reducedDepth, -alpha - 1, -alpha);
+                    evaluation = -PVS<Them, false, false, true>(ply + 1, reducedDepth, -alpha - 1, -alpha);
 
                     // We should only research at full depth if the search was actually reduced. If it was not, or if it
                     // was extended instead, the research would either repeat the same search or be shallower than the
                     // search we just did, throwing away the deeper evaluation
                     if (evaluation > alpha && reducedDepth < nextDepth)
-                        evaluation = -PVS<Them, false, false>(ply + 1, nextDepth, -alpha - 1, -alpha);
+                        evaluation = -PVS<Them, false, false, !ExpectedCutoff>(ply + 1, nextDepth, -alpha - 1, -alpha);
                 } else if (!PV || i > 0) {
                     // Assume we are not in a PV branch and use a null window search
-                    evaluation = -PVS<Them, false, false>(ply + 1, nextDepth, -alpha - 1, -alpha);
+                    evaluation = -PVS<Them, false, false, !ExpectedCutoff>(ply + 1, nextDepth, -alpha - 1, -alpha);
                 }
 
                 // If we are in a PV branch, we should search the first move, and any move that shows potential in
                 // improving our position, with a full window to get an accurate evaluation
                 if (PV && (i == 0 || (evaluation > alpha && evaluation < beta)))
-                    evaluation = -PVS<Them, true, false>(ply + 1, nextDepth, -beta, -alpha);
+                    evaluation = -PVS<Them, true, false, false>(ply + 1, nextDepth, -beta, -alpha);
 
                 UndoMove<true>(state, move);
 
