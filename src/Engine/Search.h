@@ -1347,6 +1347,8 @@ namespace StockDory
 
                 UndoMove<true>(state, move);
 
+                Stack[ply].DoubleExtensions = Stack[ply - 1].DoubleExtensions;
+
                 if (Root && ThreadType == Main) RootNodes[move.From()][move.To()] += GetNodes() - nodesBeforeMove;
 
                 if (evaluation <= bestEvaluation) continue;
