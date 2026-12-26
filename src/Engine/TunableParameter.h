@@ -142,13 +142,12 @@ namespace StockDory
     PARAMETER(uint8_t, SEDoubleExtensionMargin, 24, 0, 100);
     PARAMETER(uint8_t, SEDoubleExtensionLimit , 10, 1,  16);
 
-    PARAMETER(double, LMRTableBase   , -1.200, -2.000, 1.000);
+    PARAMETER(double, LMRTableBase   , -1.000, -2.000, 1.000);
     PARAMETER(double, LMRTableDivisor,  2.000,  1.500, 3.500);
 
     PARAMETER(uint8_t , LMRMinimumDepth     ,    3,   2,    8);
     PARAMETER(uint8_t , LMRMinimumMoves     ,    4,   2,    8);
     PARAMETER(uint16_t, LMRNotPVBonus       , 1024,   0, 2048);
-    PARAMETER(uint16_t, LMRTTMoveBonus      , 1024,   0, 2048);
     PARAMETER(uint16_t, LMRNotImprovingBonus, 1024,   0, 2048);
     PARAMETER(uint16_t, LMRGaveCheckPenalty , 1024,   0, 2048);
     PARAMETER(uint16_t, LMRHistoryWeight    , 2048, 512, 8192);
