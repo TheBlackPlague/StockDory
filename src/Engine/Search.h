@@ -1304,11 +1304,15 @@ namespace StockDory
                     // number.
                     //
                     // Current formula:
-                    // reduction = floor((ln(depth) * ln(i) / 2 - 1) * LMRQuantization)
+                    // reduction = floor((ln(depth) * ln(i) / 2 - 1.2) * LMRQuantization)
                     int32_t reduction = LMRTable[depth][i];
 
                     // If we are not in a PV branch, we can afford to reduce the search depth further
                     if (!PV) reduction += LMRNotPVBonus;
+
+                    // If the evaluation from the transposition table isn't better than alpha, the later moves are
+                    // unlikely to be either, so we can afford to reduce the search depth further
+                    if (ttHit && ttSearchEval <= alpha) reduction += LMRTTAlphaBonus;
 
                     // If we are not improving positionally, we can afford to reduce the search depth further
                     if (!improving) reduction += LMRNotImprovingBonus;
