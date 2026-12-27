@@ -833,7 +833,7 @@ namespace StockDory
                 // The repetition rule states that if the same position occurs three or more times, then the game can be
                 // claimed as a draw by either side. A position repeated inside the search tree (i.e. after root) is
                 // scored as a draw on its first repetition, as either side could repeat it again. Otherwise, we check
-                // if a position has been seen before at least 3 times
+                // if a position has been seen at least 3 times
                 if (Repetition.Found(Stack[ply].HalfMoveClock, ply)) return Draw;
 
                 // Insufficient material:
