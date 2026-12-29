@@ -1264,11 +1264,12 @@ namespace StockDory
                         // it is most likely that this branch is just too good for us, and we can return immediately
 
                         return singularBeta;
-                    } else if (ttSearchEval >= beta) {
+                    } else if (ExpectedCutoff || ttSearchEval >= beta) {
                         // Negative Extension:
                         //
                         // If the move isn't singular but its evaluation is still good enough to cause a beta cut-off,
-                        // we don't need to search it as deep, since other moves are most likely good as well
+                        // or we expect this branch to produce one anyway, we don't need to search it as deep, since
+                        // other moves are most likely good as well
 
                         nextDepth--;
                     }
