@@ -1254,6 +1254,13 @@ namespace StockDory
                             Stack[ply].DoubleExtensions < SEDoubleExtensionLimit) {
                             nextDepth++;
 
+                            // Triple Extension:
+                            //
+                            // If the move is quiet and the other moves are very far behind, we can extend a third time.
+                            // We don't do this for tactical moves, since the other moves often look much worse just
+                            // because they don't win a piece back
+                            if (quiet && evaluation < singularBeta - SETripleExtensionMargin) nextDepth++;
+
                             Stack[ply].DoubleExtensions++;
                         }
                     } else if (singularBeta >= beta) {

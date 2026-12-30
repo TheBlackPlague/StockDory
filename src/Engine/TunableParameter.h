@@ -140,6 +140,7 @@ namespace StockDory
     PARAMETER(uint8_t, SETTDepthMargin        ,  3, 1,   6);
     PARAMETER(uint8_t, SEDepthFactor          ,  1, 1,   4);
     PARAMETER(uint8_t, SEDoubleExtensionMargin, 24, 0, 100);
+    PARAMETER(uint8_t, SETripleExtensionMargin, 60, 0, 200);
     PARAMETER(uint8_t, SEDoubleExtensionLimit , 10, 1,  16);
 
     PARAMETER(double, LMRTableBase   , -1.200, -2.000, 1.000);
