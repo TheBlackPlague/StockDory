@@ -1256,14 +1256,14 @@ namespace StockDory
 
                             Stack[ply].DoubleExtensions++;
                         }
-                    } else if (singularBeta >= beta) {
+                    } else if (evaluation >= beta && !IsMate(evaluation)) {
                         // Multi-Cut:
                         //
                         // If the move is singular, we would extend, but if the move isn't singular, then that means
                         // that another move is good as well. If both of them are good enough to cause a beta cut-off,
                         // it is most likely that this branch is just too good for us, and we can return immediately
 
-                        return singularBeta;
+                        return evaluation;
                     } else if (ttSearchEval >= beta) {
                         // Negative Extension:
                         //
