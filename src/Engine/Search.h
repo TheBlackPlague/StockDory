@@ -1263,7 +1263,7 @@ namespace StockDory
                         // that another move is good as well. If both of them are good enough to cause a beta cut-off,
                         // it is most likely that this branch is just too good for us, and we can return immediately
 
-                        return evaluation;
+                        return (evaluation + beta) / 2;
                     } else if (ttSearchEval >= beta) {
                         // Negative Extension:
                         //
