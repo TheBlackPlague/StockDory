@@ -1254,6 +1254,11 @@ namespace StockDory
                             Stack[ply].DoubleExtensions < SEDoubleExtensionLimit) {
                             nextDepth++;
 
+                            // Triple Extension:
+                            //
+                            // If the move is quiet, we can extend a third time
+                            if (quiet) nextDepth++;
+
                             Stack[ply].DoubleExtensions++;
                         }
                     } else if (singularBeta >= beta) {
