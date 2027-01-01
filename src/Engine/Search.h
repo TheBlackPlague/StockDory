@@ -1172,8 +1172,6 @@ namespace StockDory
             SearchedMovesStack<64> searchedCaptures;
             SearchedMovesStack<64> searchedQuiets  ;
 
-            uint8_t seenQuiets = 0;
-
             Score bestEvaluation = -Infinity;
 
             for (const auto [i, move] : moves) {
@@ -1181,8 +1179,6 @@ namespace StockDory
 
                 const bool capture = move.Capture();
                 const bool quiet   = move.Quiet  ();
-
-                seenQuiets += quiet;
 
                 // Avoid pruning in PV (includes root), when under check, or when our best evaluation so far is losing
                 // as we may return a mated score without verifying otherwise
@@ -1214,10 +1210,20 @@ namespace StockDory
                         // reliable the further the current node is from the leaves of the tree and hence is applied
                         // at low depths (close to the leaves)
                         if (majorMaterial && depth <= LMPMaximumDepth &&
-                            seenQuiets > LMPLastQuietBase + depth * depth) {
+                            searchedQuiets.Count() >= LMPLastQuietBase + depth * depth) {
                             moves.SkipQuiets(i + 1);
                             continue;
                         }
+
+                        // Static Exchange Evaluation (SEE) Pruning:
+                        //
+                        // SEE is essentially an evaluation that determines if an exchange of pieces is materially
+                        // favorable for us or not. Losing some material can be fine, since it may be a good sacrifice
+                        // that pays off later in the search, but the closer we are to the leaves, the less likely we
+                        // are to see that. If the move loses too much for the depth we have left, then it is not worth
+                        // searching further, and we can prune that branch entirely
+                        if (Get(Stack[ply].Threats, move.To()) &&
+                            !SEE::Accurate(Board, move, -depth * SEEPruningDepthFactor)) continue;
                     }
                 }
 
