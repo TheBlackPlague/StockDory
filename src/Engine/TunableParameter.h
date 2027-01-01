@@ -133,8 +133,12 @@ namespace StockDory
     PARAMETER(uint8_t, IIRMinimumDepth  , 4, 3, 8);
     PARAMETER(uint8_t, IIRDepthReduction, 1, 0, 2);
 
+    PARAMETER(uint8_t, FFPDepthFactor, 150, 75, 255);
+
     PARAMETER(uint8_t, LMPMaximumDepth , 3, 1,  8);
     PARAMETER(uint8_t, LMPLastQuietBase, 3, 1, 16);
+
+    PARAMETER(uint8_t, SEEPruningCaptureDepthFactor, 80, 40, 160);
 
     PARAMETER(uint8_t, SEMinimumDepth         ,  8, 4,  12);
     PARAMETER(uint8_t, SETTDepthMargin        ,  3, 1,   6);
@@ -153,8 +157,6 @@ namespace StockDory
     PARAMETER(uint16_t, LMRNotImprovingBonus  , 1024,   0, 2048);
     PARAMETER(uint16_t, LMRGaveCheckPenalty   , 1024,   0, 2048);
     PARAMETER(uint16_t, LMRHistoryWeight      , 2048, 512, 8192);
-
-    PARAMETER(uint8_t, FFPDepthFactor, 150, 75, 255);
 
     PARAMETER(uint16_t, HistoryMultiplier  ,  300, 150,  450);
     PARAMETER(uint16_t, HistoryShiftDown   ,  250,   0,  500);

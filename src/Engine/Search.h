@@ -1218,6 +1218,15 @@ namespace StockDory
                             moves.SkipQuiets(i + 1);
                             continue;
                         }
+                    } else if (capture) {
+                        // Static Exchange Evaluation (SEE) Pruning:
+                        //
+                        // SEE is essentially an evaluation that determines if an exchange of pieces is materially
+                        // favorable for us or not. Unlike in quiescence, we allow a capture to lose some material, and
+                        // more at higher depths, since the search may still find something that makes up for it. If it
+                        // loses more than that, then that capture is likely not worth searching further, and we can
+                        // prune that branch entirely
+                        if (!SEE::Accurate(Board, move, -depth * SEEPruningCaptureDepthFactor)) continue;
                     }
                 }
 
