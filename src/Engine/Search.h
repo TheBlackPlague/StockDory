@@ -1219,6 +1219,19 @@ namespace StockDory
                             continue;
                         }
                     }
+
+                    // Static Exchange Evaluation (SEE) Pruning:
+                    //
+                    // SEE is essentially an evaluation that determines if an exchange of pieces is materially favorable
+                    // for us or not. Losing some material can be fine, since it may be a good sacrifice, but if it
+                    // leaves us too far behind that moves deeper in the tree likely cannot make up for it, then that
+                    // move is not worth searching further, and we can prune that branch entirely
+                    if (Get(Stack[ply].Threats, move.To())) {
+                        const Score margin    = SEEPruningBase + depth * SEEPruningDepthFactor;
+                        const Score threshold = std::min<Score>(alpha - staticEvaluation - margin, 0);
+
+                        if (!SEE::Accurate(Board, move, threshold)) continue;
+                    }
                 }
 
                 int16_t nextDepth = depth - 1;

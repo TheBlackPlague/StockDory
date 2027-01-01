@@ -156,6 +156,9 @@ namespace StockDory
 
     PARAMETER(uint8_t, FFPDepthFactor, 150, 75, 255);
 
+    PARAMETER(uint16_t, SEEPruningBase       , 350, 0, 700);
+    PARAMETER(uint8_t , SEEPruningDepthFactor,  80, 0, 200);
+
     PARAMETER(uint16_t, HistoryMultiplier  ,  300, 150,  450);
     PARAMETER(uint16_t, HistoryShiftDown   ,  250,   0,  500);
     PARAMETER(uint16_t, HistoryDecayFactorN,  750, 512, 1024);
