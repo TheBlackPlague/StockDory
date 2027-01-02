@@ -133,15 +133,6 @@ namespace StockDory
     PARAMETER(uint8_t, IIRMinimumDepth  , 4, 3, 8);
     PARAMETER(uint8_t, IIRDepthReduction, 1, 0, 2);
 
-    PARAMETER(uint8_t, LMPMaximumDepth , 3, 1,  8);
-    PARAMETER(uint8_t, LMPLastQuietBase, 3, 1, 16);
-
-    PARAMETER(uint8_t, SEMinimumDepth         ,  8, 4,  12);
-    PARAMETER(uint8_t, SETTDepthMargin        ,  3, 1,   6);
-    PARAMETER(uint8_t, SEDepthFactor          ,  1, 1,   4);
-    PARAMETER(uint8_t, SEDoubleExtensionMargin, 24, 0, 100);
-    PARAMETER(uint8_t, SEDoubleExtensionLimit , 10, 1,  16);
-
     PARAMETER(double, LMRTableBase   , -1.200, -2.000, 1.000);
     PARAMETER(double, LMRTableDivisor,  2.000,  1.500, 3.500);
 
@@ -154,7 +145,17 @@ namespace StockDory
     PARAMETER(uint16_t, LMRGaveCheckPenalty   , 1024,   0, 2048);
     PARAMETER(uint16_t, LMRHistoryWeight      , 2048, 512, 8192);
 
+    PARAMETER(uint8_t, FFPBase       , 150,  0, 255);
     PARAMETER(uint8_t, FFPDepthFactor, 150, 75, 255);
+
+    PARAMETER(uint8_t, LMPMaximumDepth , 3, 1,  8);
+    PARAMETER(uint8_t, LMPLastQuietBase, 3, 1, 16);
+
+    PARAMETER(uint8_t, SEMinimumDepth         ,  8, 4,  12);
+    PARAMETER(uint8_t, SETTDepthMargin        ,  3, 1,   6);
+    PARAMETER(uint8_t, SEDepthFactor          ,  1, 1,   4);
+    PARAMETER(uint8_t, SEDoubleExtensionMargin, 24, 0, 100);
+    PARAMETER(uint8_t, SEDoubleExtensionLimit , 10, 1,  16);
 
     PARAMETER(uint16_t, HistoryMultiplier  ,  300, 150,  450);
     PARAMETER(uint16_t, HistoryShiftDown   ,  250,   0,  500);
