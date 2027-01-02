@@ -151,6 +151,9 @@ namespace StockDory
     PARAMETER(uint8_t, LMPMaximumDepth , 3, 1,  8);
     PARAMETER(uint8_t, LMPLastQuietBase, 3, 1, 16);
 
+    PARAMETER(uint8_t, SEEPruningBase       , 100, 0, 255);
+    PARAMETER(uint8_t, SEEPruningDepthFactor,  20, 0,  60);
+
     PARAMETER(uint8_t, SEMinimumDepth         ,  8, 4,  12);
     PARAMETER(uint8_t, SETTDepthMargin        ,  3, 1,   6);
     PARAMETER(uint8_t, SEDepthFactor          ,  1, 1,   4);
