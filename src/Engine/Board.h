@@ -325,6 +325,43 @@ namespace StockDory
         }
 
         template<Side S>
+        bool GivesCheck(const Move move) const
+        {
+            const Square from = move.From();
+            const Square to   = move.  To();
+
+            const PieceType type = move.Promotion() != NAPT ? move.Promotion() : Mailbox[from].Type();
+
+            const BitBoard king = PieceBoard(King, Opposite(S));
+
+            if (type == Pawn   && AttackTable::Pawn[S][to] & king) return true;
+            if (type == Knight && AttackTable::Knight [to] & king) return true;
+
+            BitBoard occupied = (Occupied() & ~FromSquare(from)) | FromSquare(to);
+
+            BitBoard diagonal = (PieceBoard(Bishop, S) | PieceBoard(Queen, S)) & ~FromSquare(from);
+            BitBoard straight = (PieceBoard(Rook  , S) | PieceBoard(Queen, S)) & ~FromSquare(from);
+
+            if (type == Bishop || type == Queen) diagonal |= FromSquare(to);
+            if (type == Rook   || type == Queen) straight |= FromSquare(to);
+
+            if (move.EnPassant()) occupied &= ~FromSquare(static_cast<Square>(to ^ 8));
+
+            if (move.Castling()) {
+                const CastlingSide castle = move.Flags() == MoveFlag::KingCastle ? KingSide : QueenSide;
+
+                const BitBoard rookFrom = FromSquare(Castling.RookFrom[S][castle]);
+                const BitBoard rookTo   = FromSquare(MakeSquare(castle == KingSide ? 5 : 3, RankOf(from)));
+
+                occupied = (Occupied() & ~FromSquare(from) & ~rookFrom) | FromSquare(to) | rookTo;
+                straight = (straight                       & ~rookFrom)                  | rookTo;
+            }
+
+            return AttackTable::Bishop(ToSquare(king), occupied) & diagonal ||
+                   AttackTable::Rook  (ToSquare(king), occupied) & straight;
+        }
+
+        template<Side S>
         CheckBitBoard Check() const
         {
             uint8_t count =               0;
