@@ -1184,6 +1184,66 @@ namespace StockDory
 
                 seenQuiets += quiet;
 
+                int16_t nextDepth = depth - 1;
+
+                // Late Move Reduction and Extension (LMR-E):
+                //
+                // Base LMR is a reduction technique that allows us to reduce the depth of the search for moves that
+                // appear later since, according to the move policy, they are likely worse than the moves that were
+                // searched earlier. However, LMR-E allows us to extend the search depth for moves that may be very
+                // tactically promising or likely to produce a beta cut-off. If the reduced search gives a promising
+                // evaluation (i.e., greater than alpha), we then research them at full depth. The researches are
+                // relatively inexpensive due to the transposition table, and the time we save by not searching moves
+                // that are unlikely to improve our position is worth it
+                const bool reduce = !checked && depth >= LMRMinimumDepth && i >= LMRMinimumMoves;
+
+                int16_t lmrDepth = nextDepth;
+
+                if (reduce) {
+                    // Reduction values are determined by a formula that takes into account the current depth and move
+                    // number.
+                    //
+                    // Current formula:
+                    // reduction = floor((ln(depth) * ln(i) / 2 - 1.2) * LMRQuantization)
+                    int32_t reduction = LMRTable[depth][i];
+
+                    // If we are not in a PV branch, we can afford to reduce the search depth further
+                    if (!PV) reduction += LMRNotPVBonus;
+
+                    // If we expect this branch to produce a beta cut-off, the first few moves are likely to do it, so
+                    // we can afford to reduce the search depth further
+                    if (ExpectedCutoff) reduction += LMRExpectedCutoffBonus;
+
+                    // If the evaluation from the transposition table isn't better than alpha, the later moves are
+                    // unlikely to be either, so we can afford to reduce the search depth further
+                    if (ttHit && ttSearchEval <= alpha) reduction += LMRTTAlphaBonus;
+
+                    // If we are not improving positionally, we can afford to reduce the search depth further
+                    if (!improving) reduction += LMRNotImprovingBonus;
+
+                    // If our move gave check, we should try to reduce the search depth less as the move may be tactical
+                    // and in certain cases, extend the search depth instead
+                    if (Board.GivesCheck<Us>(move)) reduction -= LMRGaveCheckPenalty;
+
+                    if (quiet) {
+                        // Increase the reduction for bad history moves and decrease it for good history moves (possibly
+                        // extending the search depth)
+                        const int16_t history = History[Get(Stack[ply].Threats,        move.From())]
+                                                       [Get(Stack[ply].Threats,        move.  To())]
+                                                       [Us][Board[move.From()].Type()][move.  To() ];
+
+                        reduction -= history * LMRHistoryWeight / HistoryLimit;
+                    }
+
+                    // The reduction is scaled up by LMRQuantization, so we should divide by it to get the actual
+                    // reduction in plies
+                    lmrDepth = std::clamp<int16_t>(
+                        nextDepth - reduction / LMRQuantization,
+                        1,
+                        nextDepth + 1
+                    );
+                }
+
                 // Avoid pruning in PV (includes root), when under check, or when our best evaluation so far is losing
                 // as we may return a mated score without verifying otherwise
                 if (!PV && !checked && !IsLoss(bestEvaluation)) {
@@ -1197,10 +1257,11 @@ namespace StockDory
                         //
                         // FFP is a technique which tries to reasonably estimate whether it's futile to continue
                         // searching through the quiet moves of a branch. It uses the static evaluation, with the
-                        // addition of a margin that depends on how far the search is from the leaf, and checks if the
+                        // addition of a margin that depends on the depth we would search the move at, and checks if the
                         // branch is recoverable through a quiet move; if it is not, then the remaining quiet moves are
                         // skipped, saving search time for elsewhere
-                        if (!IsLoss(staticEvaluation) && staticEvaluation + depth * FFPDepthFactor <= alpha) {
+                        if (!IsLoss(staticEvaluation) &&
+                            staticEvaluation + FFPBase + lmrDepth * FFPDepthFactor <= alpha) {
                             moves.SkipQuiets(i + 1);
                             continue;
                         }
@@ -1220,8 +1281,6 @@ namespace StockDory
                         }
                     }
                 }
-
-                int16_t nextDepth = depth - 1;
 
                 // Singular Extensions (SE):
                 //
@@ -1296,66 +1355,14 @@ namespace StockDory
 
                 Score evaluation = 0;
 
-                // Late Move Reduction and Extension (LMR-E):
-                //
-                // Base LMR is a reduction technique that allows us to reduce the depth of the search for moves that
-                // appear later since, according to the move policy, they are likely worse than the moves that were
-                // searched earlier. However, LMR-E allows us to extend the search depth for moves that may be very
-                // tactically promising or likely to produce a beta cut-off. If the reduced search gives a promising
-                // evaluation (i.e., greater than alpha), we then research them at full depth. The researches are
-                // relatively inexpensive due to the transposition table, and the time we save by not searching moves
-                // that are unlikely to improve our position is worth it
-                if (!checked && depth >= LMRMinimumDepth && i >= LMRMinimumMoves) {
-                    // Reduction values are determined by a formula that takes into account the current depth and move
-                    // number.
-                    //
-                    // Current formula:
-                    // reduction = floor((ln(depth) * ln(i) / 2 - 1.2) * LMRQuantization)
-                    int32_t reduction = LMRTable[depth][i];
-
-                    // If we are not in a PV branch, we can afford to reduce the search depth further
-                    if (!PV) reduction += LMRNotPVBonus;
-
-                    // If we expect this branch to produce a beta cut-off, the first few moves are likely to do it, so
-                    // we can afford to reduce the search depth further
-                    if (ExpectedCutoff) reduction += LMRExpectedCutoffBonus;
-
-                    // If the evaluation from the transposition table isn't better than alpha, the later moves are
-                    // unlikely to be either, so we can afford to reduce the search depth further
-                    if (ttHit && ttSearchEval <= alpha) reduction += LMRTTAlphaBonus;
-
-                    // If we are not improving positionally, we can afford to reduce the search depth further
-                    if (!improving) reduction += LMRNotImprovingBonus;
-
-                    // If our move gave check, we should try to reduce the search depth less as the move may be tactical
-                    // and in certain cases, extend the search depth instead
-                    if (Board.Checked<Them>()) reduction -= LMRGaveCheckPenalty;
-
-                    if (quiet) {
-                        // Increase the reduction for bad history moves and decrease it for good history moves (possibly
-                        // extending the search depth)
-                        const int16_t history = History[Get(Stack[ply].Threats,     move.From())]
-                                                       [Get(Stack[ply].Threats,     move.  To())]
-                                                       [Us][Stack[ply].PieceToMove][move.  To() ];
-
-                        reduction -= history * LMRHistoryWeight / HistoryLimit;
-                    }
-
-                    // The reduction is scaled up by LMRQuantization, so we should divide by it to get the actual
-                    // reduction in plies
-                    const int16_t reducedDepth = std::clamp<int16_t>(
-                        nextDepth - reduction / LMRQuantization,
-                        1,
-                        nextDepth + 1
-                    );
-
+                if (reduce) {
                     // Assume we are not in a PV branch and use a null window search
-                    evaluation = -PVS<Them, false, false, true>(ply + 1, reducedDepth, -alpha - 1, -alpha);
+                    evaluation = -PVS<Them, false, false, true>(ply + 1, lmrDepth, -alpha - 1, -alpha);
 
                     // We should only research at full depth if the search was actually reduced. If it was not, or if it
                     // was extended instead, the research would either repeat the same search or be shallower than the
                     // search we just did, throwing away the deeper evaluation
-                    if (evaluation > alpha && reducedDepth < nextDepth)
+                    if (evaluation > alpha && lmrDepth < nextDepth)
                         evaluation = -PVS<Them, false, false, !ExpectedCutoff>(ply + 1, nextDepth, -alpha - 1, -alpha);
                 } else if (!PV || i > 0) {
                     // Assume we are not in a PV branch and use a null window search
